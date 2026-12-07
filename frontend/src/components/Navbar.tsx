@@ -113,24 +113,39 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Navigation Links */}
-          <nav className="px-3 py-5 flex flex-col gap-1">
+          <nav className="px-3 py-5 flex flex-col gap-1.5">
             {navItems.map((item) => {
-                           const isActive = location.pathname.startsWith(item.path);
+              const isActive = location.pathname.startsWith(item.path);
               return (
                 <Link
                   key={item.path}
                   to={item.path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`wt-nav-link group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs ${
                     isActive
-                      ? 'bg-emerald-50 text-emerald-800 font-bold border-l-2 border-emerald-500'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-bold shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-white/5'
                   }`}
                 >
-                  <span className={`material-symbols-outlined text-[19px] ${isActive ? 'text-emerald-600' : 'text-slate-400'}`}>
-                    {item.icon}
+                  <span className="flex items-center gap-3">
+                    <span
+                      className={`material-symbols-outlined text-[19px] transition-transform duration-200 group-hover:scale-110 ${
+                        isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400'
+                      }`}
+                    >
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
                   </span>
-                  <span>{item.label}</span>
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full transition-all duration-200 ${
+                      isActive
+                        ? 'bg-emerald-500 dark:bg-emerald-400 scale-100 opacity-100'
+                        : 'bg-emerald-500/70 scale-0 opacity-0 group-hover:scale-100 group-hover:opacity-60'
+                    }`}
+                    aria-hidden="true"
+                  />
                 </Link>
               );
             })}
@@ -249,7 +264,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               data-testid="theme-toggle"
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-dark-cardHover border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all"
+              className="wt-nav-pill inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-dark-cardHover border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold"
             >
               <span className="material-symbols-outlined text-[16px]">
                 {theme === 'dark' ? 'light_mode' : 'dark_mode'}
@@ -305,7 +320,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onOpenAuth('register')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-emerald-400 whitespace-nowrap"
+              className="wt-nav-pill inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 shadow-sm hover:bg-emerald-400 whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[15px] sm:text-[16px]">bolt</span>
               <span className="hidden xs:inline sm:inline">Open Demo</span>
