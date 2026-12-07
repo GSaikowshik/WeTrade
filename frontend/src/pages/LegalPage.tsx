@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import type { User } from '../types';
 import { DeveloperCredits } from '../components/DeveloperCredits';
+import type { User } from '../types';
 
 interface LegalPageProps {
   doc: 'privacy' | 'terms';
@@ -173,7 +173,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({
                   onClick={() => onOpenAuth?.('register')}
                   className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 sm:px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition whitespace-nowrap"
                 >
-                  Open Demo ↗
+                  Sign Up ↗
                 </button>
               )}
             </div>
@@ -244,7 +244,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({
 
       <footer className="border-t border-slate-200 bg-white py-6 px-4 sm:px-8">
         <div className="mx-auto max-w-5xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-center sm:text-left">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1 text-center sm:text-left">
             <span>WeTrade &copy; {new Date().getFullYear()} — Simulated Trading &amp; Financial Education</span>
             <span className="hidden sm:inline text-slate-300">•</span>
             <DeveloperCredits />

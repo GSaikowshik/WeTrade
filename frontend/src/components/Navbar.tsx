@@ -308,8 +308,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-emerald-400 whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[15px] sm:text-[16px]">bolt</span>
-              <span className="hidden xs:inline sm:inline">Open Demo</span>
-              <span className="xs:hidden sm:hidden">Demo</span>
+              <span>Sign Up</span>
             </button>
           )}
         </div>

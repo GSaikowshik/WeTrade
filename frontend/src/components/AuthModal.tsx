@@ -124,7 +124,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">bolt</span>
-              <span>Open Demo</span>
+              <span>Sign Up</span>
             </button>
           </div>
         </div>

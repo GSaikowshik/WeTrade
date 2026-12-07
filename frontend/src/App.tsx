@@ -315,7 +315,7 @@ const AppContent: React.FC = () => {
                   Terms &amp; Conditions
                 </Link>
                 <span className="text-slate-300">•</span>
-                <DeveloperCredits className="text-[11px]" />
+                <DeveloperCredits className="text-[11px] font-normal" />
               </div>
             </div>
           </footer>

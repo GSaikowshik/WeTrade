@@ -1,8 +1,8 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import type { User } from '../types';
 import { DeveloperCredits } from '../components/DeveloperCredits';
+import type { User } from '../types';
 
 interface LandingPageProps {
   user?: User | null;
@@ -178,7 +178,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, theme = 'light', onTogg
                   onClick={() => onOpenAuth?.('register')}
                   className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-emerald-500 px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-400 whitespace-nowrap"
                 >
-                  Open Demo <span aria-hidden="true">↗</span>
+                  Sign Up <span aria-hidden="true">↗</span>
                 </button>
               </>
             )}
@@ -564,7 +564,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, theme = 'light', onTogg
                   onClick={() => onOpenAuth?.('register')}
                   className="mt-8 inline-flex items-center justify-center gap-3 rounded-full bg-slate-950 px-7 py-4 font-bold text-white shadow-lg transition hover:-translate-y-1 hover:bg-slate-800"
                 >
-                  Open Free Demo <span aria-hidden="true">→</span>
+                  Sign Up <span aria-hidden="true">→</span>
                 </button>
               )}
             </div>
@@ -604,13 +604,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, theme = 'light', onTogg
                 onClick={() => onOpenAuth?.('register')}
                 className="shrink-0 text-sm font-semibold text-emerald-700 hover:text-emerald-800 self-start md:self-auto"
               >
-                Open demo →
+                Sign Up →
               </button>
             )}
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5 border-t border-slate-100 text-xs text-slate-500">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>&copy; {new Date().getFullYear()} WeTrade. Educational practice platform only.</span>
               <span className="hidden sm:inline text-slate-300">•</span>
               <DeveloperCredits />

@@ -14,15 +14,13 @@ describe('Landing Page Legal Links & Pages', () => {
 
     const privacyLink = screen.getByRole('link', { name: 'Privacy Policy' });
     const termsLink = screen.getByRole('link', { name: 'Terms & Conditions' });
-    const devOneLink = screen.getByRole('link', { name: 'GANDIKOTASAIKOWSIK' });
-    const devTwoLink = screen.getByRole('link', { name: 'RUSHIKARTHIK' });
     expect(privacyLink).toHaveAttribute('href', '/privacy');
     expect(termsLink).toHaveAttribute('href', '/terms');
-    expect(devOneLink).toHaveAttribute('href', 'https://gsaikowshik.is-a.dev');
-    expect(devTwoLink).toHaveAttribute(
-      'href',
-      'https://www.linkedin.com/in/rushi-karthik-akella-835316342/'
-    );
+
+    const dev1 = screen.getByRole('link', { name: 'GANDIKOTASAIKOWSIK' });
+    const dev2 = screen.getByRole('link', { name: 'AKELLARUSHIKARTHIK' });
+    expect(dev1).toHaveAttribute('href', 'https://gsaikowshik.is-a.dev');
+    expect(dev2).toHaveAttribute('href', 'https://www.linkedin.com/in/rushi-karthik-akella-835316342/');
   });
 
   it('renders Privacy Policy content accurately', () => {
