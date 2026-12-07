@@ -2,6 +2,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { User } from '../types';
+import { DeveloperCredits } from '../components/DeveloperCredits';
 
 interface LandingPageProps {
   user?: User | null;
@@ -573,38 +574,56 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, theme = 'light', onTogg
 
       {/* Footer */}
       <footer className="border-t border-slate-100 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-8 sm:px-8 md:flex-row md:items-center md:justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-400 font-black text-slate-950">
-              W
-            </span>
-            <span className="font-extrabold tracking-tight">WeTrade</span>
-          </Link>
-
-          <p className="max-w-2xl text-xs leading-5 text-slate-500">
-            WeTrade is a virtual trading and financial learning project.
-            Trading activity and balances are simulated and do not represent
-            actual investments. Example prices and charts on this page are
-            illustrative, not live market data. Virtual trading does not
-            guarantee future results.
-          </p>
-
-          {user ? (
-            <Link
-              to="/dashboard"
-              className="shrink-0 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
-            >
-              Dashboard →
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-8">
+          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <Link to="/" className="flex items-center gap-2.5 shrink-0">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-400 font-black text-slate-950">
+                W
+              </span>
+              <span className="font-extrabold tracking-tight">WeTrade</span>
             </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onOpenAuth?.('register')}
-              className="shrink-0 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
-            >
-              Open demo →
-            </button>
-          )}
+
+            <p className="max-w-2xl text-xs leading-5 text-slate-500">
+              WeTrade is a virtual trading and financial learning project.
+              Trading activity and balances are simulated and do not represent
+              actual investments. Example prices and charts on this page are
+              illustrative, not live market data. Virtual trading does not
+              guarantee future results.
+            </p>
+
+            {user ? (
+              <Link
+                to="/dashboard"
+                className="shrink-0 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+              >
+                Dashboard →
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpenAuth?.('register')}
+                className="shrink-0 text-sm font-semibold text-emerald-700 hover:text-emerald-800 self-start md:self-auto"
+              >
+                Open demo →
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5 border-t border-slate-100 text-xs text-slate-500">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+              <span>&copy; {new Date().getFullYear()} WeTrade. Educational practice platform only.</span>
+              <span className="hidden sm:inline text-slate-300">•</span>
+              <DeveloperCredits />
+            </div>
+            <div className="flex flex-wrap items-center gap-5 font-semibold">
+              <Link to="/privacy" className="text-slate-600 hover:text-emerald-600 transition-colors">
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="text-slate-600 hover:text-emerald-600 transition-colors">
+                Terms &amp; Conditions
+              </Link>
+            </div>
+          </div>
         </div>
       </footer>
     </div>
