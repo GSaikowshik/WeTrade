@@ -1,6 +1,6 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.responses import FileResponse, JSONResponse
@@ -66,8 +66,8 @@ if os.path.exists(frontend_dist):
 
     @app.get("/{full_path:path}")
     def serve_frontend(request: Request, full_path: str = ""):
-        if full_path.startswith("api/") or full_path in ("docs", "openapi.json", "redoc"):
-            return None
+        if full_path.startswith("api/") or full_path in ("api", "docs", "openapi.json", "redoc"):
+            raise HTTPException(status_code=404, detail="Not Found")
         if full_path == "" and "text/html" not in request.headers.get("accept", ""):
             return JSONResponse({
                 "message": "Welcome to We Trade API",

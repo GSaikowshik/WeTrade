@@ -9,6 +9,7 @@ import { fmtMoney, fmtPct, toNum } from '../utils/format';
 interface DashboardProps {
   user: User | null;
   portfolio: PortfolioSummary | null;
+  initialAssets?: Asset[];
   onRefreshPortfolio: () => void;
   onOpenAuth: (mode?: 'login' | 'register') => void;
 }
@@ -16,14 +17,21 @@ interface DashboardProps {
 export const Dashboard: React.FC<DashboardProps> = ({
   user,
   portfolio,
+  initialAssets = [],
   onRefreshPortfolio,
   onOpenAuth,
 }) => {
-  const [assets, setAssets] = useState<Asset[]>([]);
+  const [assets, setAssets] = useState<Asset[]>(initialAssets);
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [selectedAssetForTrade, setSelectedAssetForTrade] = useState<Asset | null>(null);
   const [timeframe, setTimeframe] = useState<'1D' | '1W' | '1M' | '3M' | '1Y' | 'ALL'>('1D');
+
+  useEffect(() => {
+    if (initialAssets.length > 0 && assets.length === 0) {
+      setAssets(initialAssets);
+    }
+  }, [initialAssets, assets.length]);
 
   useEffect(() => {
     loadDashboardData();
@@ -47,8 +55,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
-  const totalValue = toNum(portfolio?.total_portfolio_value) || 100000;
-  const cash = toNum(portfolio?.available_cash) || 100000;
+  const totalValue = portfolio ? toNum(portfolio.total_portfolio_value) : 1000000;
+  const cash = portfolio ? toNum(portfolio.available_cash) : 1000000;
   const holdingsValue = toNum(portfolio?.total_market_value);
   const unrealizedPnl = toNum(portfolio?.total_unrealized_pnl);
   const unrealizedPct = toNum(portfolio?.total_unrealized_return_pct);
@@ -64,7 +72,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   return (
     <div className="flex flex-col w-full pb-16 space-y-6 animate-in fade-in duration-150">
       {/* Top Banner / Robinhood-Style Hero Balance Strip */}
-      <section className="bg-white rounded-[28px] border border-slate-200/90 p-6 sm:p-8 relative overflow-hidden shadow-sm">
+      <section className="bg-white rounded-[28px] border border-slate-200/90 p-5 sm:p-8 relative overflow-hidden shadow-sm">
         {/* Ambient Glow */}
         <div className="absolute top-0 right-1/4 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute bottom-0 right-0 w-64 h-64 bg-teal-500/5 rounded-full blur-3xl pointer-events-none"></div>
@@ -76,14 +84,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 VIRTUAL CAPITAL DESK
               </span>
               <span className="text-slate-300">•</span>
-              <span className="text-xs text-slate-500 font-medium">NSE Live Emulation</span>
+              <span className="text-xs text-slate-500 font-medium">NSE + Crypto Unified Account</span>
             </div>
 
             <div className="pt-1">
               <span className="text-xs text-slate-500 uppercase tracking-widest font-semibold block mb-1">
                 Total Portfolio Value
               </span>
-              <div className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight font-mono">
+              <div className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight font-mono">
                 ₹{fmtMoney(totalValue)}
               </div>
             </div>
@@ -116,6 +124,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               <span className="material-symbols-outlined text-[18px]">bolt</span>
               <span>Trade Equities</span>
+            </Link>
+
+            <Link
+              to="/markets?tab=crypto"
+              className="px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-all shadow-md shadow-amber-400/20 flex items-center gap-2 hover:scale-[1.02] active:scale-[0.98]"
+            >
+              <span className="material-symbols-outlined text-[18px]">currency_bitcoin</span>
+              <span>Trade Crypto</span>
             </Link>
 
             <Link
@@ -229,7 +245,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="bg-white rounded-[26px] border border-slate-200/90 p-5 relative overflow-hidden flex flex-col justify-between shadow-sm">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Equity Holdings
+              Invested Holdings
             </span>
             <div className="w-8 h-8 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-600 flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">bar_chart</span>
@@ -294,11 +310,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="lg:col-span-8 bg-white rounded-[28px] border border-slate-200/90 p-6 shadow-sm">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
             <div>
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">
-                NSE High-Liquidity Universe
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-black text-slate-900 tracking-tight">
+                  NSE High-Liquidity Universe
+                </h2>
+                {assets[0]?.data_status && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono text-[9px] font-bold uppercase">
+                    {assets[0].data_status}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Simulated real-time quote feeds with slippage &amp; STT emulation
+                Real NSE market prices via Yahoo Finance / NSE with simulated slippage &amp; STT paper fills
               </p>
             </div>
             <Link
@@ -425,7 +448,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs font-mono">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-cyan-500"></span>
-                  <span className="text-slate-600">Equities</span>
+                  <span className="text-slate-600">Holdings (NSE + Crypto)</span>
                 </div>
                 <span className="font-bold text-slate-900">₹{fmtMoney(holdingsValue)}</span>
               </div>
@@ -492,7 +515,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         {ord.asset_symbol || 'NSE'}
                       </span>
                       <span className="text-[11px] text-slate-500">
-                        {ord.order_type} • {ord.quantity} shares
+                        {ord.order_type} • {ord.quantity} {ord.asset_market === 'crypto' ? 'units' : 'shares'}
                       </span>
                     </div>
                   </div>
@@ -514,7 +537,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </span>
             <p className="font-bold text-slate-800 text-sm">No trades executed yet</p>
             <p className="mt-1 text-slate-500">
-              Submit your first order using ₹1,00,000.00 virtual capital with zero risk.
+              Submit your first NSE or Crypto order using ₹10,00,000.00 virtual capital with zero risk.
             </p>
             <button
               onClick={() => {

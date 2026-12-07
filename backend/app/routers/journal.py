@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.database import get_db
-from app.models import JournalEntry, User, Account, Asset, Position, Execution, Order
+from app.models import JournalEntry, User, Account, Asset, Position, Execution, Order, OrderSide
 from app.schemas import (
     JournalCreate, JournalUpdate, JournalOut, AnalyticsSummaryOut
 )
@@ -143,18 +143,24 @@ def get_analytics_summary(
             if r < largest_loss:
                 largest_loss = r
 
-    # Total fees paid
+    # Total fees paid (buy + sell) and buy-side fees (since realized_pnl already deducts sell fees)
     fees_sum = db.query(func.coalesce(func.sum(Execution.fees), 0)).join(Order).filter(
         Order.account_id == current_account.id
     ).scalar()
     total_fees = Decimal(str(fees_sum))
+
+    buy_fees_sum = db.query(func.coalesce(func.sum(Execution.fees), 0)).join(Order).filter(
+        Order.account_id == current_account.id,
+        Order.side == OrderSide.BUY
+    ).scalar()
+    buy_fees = Decimal(str(buy_fees_sum))
 
     win_rate = Decimal("0.0")
     closed_count = winning + losing
     if closed_count > 0:
         win_rate = (Decimal(str(winning)) / Decimal(str(closed_count))) * Decimal("100.0")
 
-    net_pnl = total_realized - total_fees
+    net_pnl = total_realized - buy_fees
 
     return AnalyticsSummaryOut(
         total_trades=total_trades,

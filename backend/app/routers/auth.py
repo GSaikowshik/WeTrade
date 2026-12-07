@@ -31,7 +31,7 @@ def register(req: UserRegister, db: Session = Depends(get_db)):
     db.add(user)
     db.flush()
 
-    # Create virtual wallet account with ₹100,000 initial starting capital
+    # Create unified virtual wallet account with ₹10,00,000 initial starting capital
     starting_balance = Decimal(str(settings.STARTING_BALANCE_INR))
     account = Account(
         user_id=user.id,
@@ -48,7 +48,7 @@ def register(req: UserRegister, db: Session = Depends(get_db)):
         currency=settings.BASE_CURRENCY,
         amount=starting_balance,
         resulting_balance=starting_balance,
-        metadata_json=json.dumps({"description": "Initial virtual trading starting balance grant"})
+        metadata_json=json.dumps({"description": "Initial unified virtual trading starting balance grant (INR)"})
     )
     db.add(deposit_entry)
     db.commit()

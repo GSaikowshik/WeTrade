@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { User, PortfolioSummary } from '../types';
+import { User, PortfolioSummary, MarketStatus } from '../types';
+import { api } from '../api/client';
 import { fmtMoney, toNum } from '../utils/format';
 
 interface NavbarProps {
   user: User | null;
   portfolio: PortfolioSummary | null;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
   onLogout: () => void;
   onOpenAuth: (mode?: 'login' | 'register') => void;
   onResetSimulation?: () => void;
@@ -14,6 +17,8 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   user,
   portfolio,
+  theme = 'light',
+  onToggleTheme,
   onLogout,
   onOpenAuth,
   onResetSimulation,
@@ -22,9 +27,28 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [marketStatus, setMarketStatus] = useState<MarketStatus | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadStatus = async () => {
+      try {
+        const ms = await api.getMarketStatus();
+        if (mounted) setMarketStatus(ms);
+      } catch {
+        // fallback cleanly to default NSE label
+      }
+    };
+    loadStatus();
+    const timer = setInterval(loadStatus, 60000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, []);
 
   const navItems = [
-    { label: 'Home', path: '/', icon: 'home' },
+    
     { label: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
     { label: 'Markets', path: '/markets', icon: 'candlestick_chart' },
     { label: 'Portfolio', path: '/portfolio', icon: 'pie_chart' },
@@ -45,13 +69,22 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   };
 
-  const totalValue = portfolio ? toNum(portfolio.total_portfolio_value) : 100000;
+  const totalValue = portfolio ? toNum(portfolio.total_portfolio_value) : 1000000;
+  const canReset = portfolio?.can_reset !== false;
+  const resetCountdownText = (() => {
+    if (canReset || !portfolio?.next_reset_at) return null;
+    const diffMs = new Date(portfolio.next_reset_at).getTime() - Date.now();
+    if (diffMs <= 0) return null;
+    const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    return `${days}d ${hours}h`;
+  })();
 
   return (
     <>
-      {/* Luminous Light Sidebar synced with Landing Page */}
+      {/* Luminous Light / Dark Sidebar */}
       <aside
-        className={`fixed left-0 top-0 h-screen w-64 bg-white/95 backdrop-blur-xl border-r border-slate-200 z-50 flex flex-col justify-between transition-transform duration-200 ease-in-out ${
+        className={`fixed left-0 top-0 h-screen w-64 bg-white/95 dark:bg-dark-surface/95 backdrop-blur-xl border-r border-slate-200 dark:border-white/10 z-50 flex flex-col justify-between overflow-y-auto transition-transform duration-200 ease-in-out ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
       >
@@ -82,10 +115,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Navigation Links */}
           <nav className="px-3 py-5 flex flex-col gap-1">
             {navItems.map((item) => {
-              const isActive =
-                item.path === '/'
-                  ? location.pathname === '/'
-                  : location.pathname.startsWith(item.path);
+                           const isActive = location.pathname.startsWith(item.path);
               return (
                 <Link
                   key={item.path}
@@ -133,10 +163,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                   if (onResetSimulation) onResetSimulation();
                   else if (!user) onOpenAuth('register');
                 }}
-                className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 transition-colors flex items-center gap-1"
+                title={
+                  canReset
+                    ? 'Reset account to ₹10,00,000.00 INR (7-day cooldown)'
+                    : `Reset locked for 7-day cooldown (${resetCountdownText || 'soon'} remaining)`
+                }
+                className={`text-[11px] font-semibold transition-colors flex items-center gap-1 ${
+                  canReset
+                    ? 'text-emerald-700 hover:text-emerald-800'
+                    : 'text-amber-600 hover:text-amber-700'
+                }`}
               >
                 <span className="material-symbols-outlined text-[14px]">restart_alt</span>
-                <span>Reset Balance</span>
+                <span>{canReset ? 'Reset Balance' : `Reset in ${resetCountdownText}`}</span>
               </button>
             </div>
           </div>
@@ -151,10 +190,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         />
       )}
 
-      {/* Luminous Light Top Header */}
-      <header className="fixed top-0 left-0 md:left-64 right-0 h-[76px] bg-white/90 backdrop-blur-xl border-b border-slate-200 z-40 px-4 sm:px-8 flex items-center justify-between gap-4">
+      {/* Top Header */}
+      <header className="fixed top-0 left-0 md:left-64 right-0 h-[76px] bg-white/90 dark:bg-dark-surface/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 z-40 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Mobile Toggle & Breadcrumbs */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             className="md:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100"
@@ -174,39 +213,69 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div className="hidden lg:flex items-center gap-2 pl-2">
             <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[10px] uppercase font-bold tracking-wider font-mono">
-              VIRTUAL ₹1,00,000
+              VIRTUAL ₹10,00,000
             </span>
             <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] uppercase font-bold tracking-wider font-mono">
-              NSE SIMULATED
+              NSE + CRYPTO
             </span>
           </div>
         </div>
 
         {/* Center: Search Bar */}
-        <form onSubmit={handleSearchSubmit} className="flex-1 max-w-xs md:max-w-md mx-2">
+        <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 max-w-xs md:max-w-md mx-1 sm:mx-2">
           <div className="relative flex items-center w-full">
-            <span className="material-symbols-outlined absolute left-3.5 text-slate-400 text-[17px]">
+            <span className="material-symbols-outlined absolute left-3 sm:left-3.5 text-slate-400 text-[17px]">
               search
             </span>
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search Indian stocks (RELIANCE, TCS)..."
-              className="w-full pl-10 pr-12 py-2.5 rounded-full bg-slate-50 text-slate-900 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 border border-slate-200 focus:border-emerald-500 transition-all shadow-2xs"
+              placeholder="Search stocks (RELIANCE, TCS)..."
+              className="w-full pl-9 sm:pl-10 pr-3 sm:pr-12 py-2 sm:py-2.5 rounded-full bg-slate-50 text-slate-900 text-xs placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 border border-slate-200 focus:border-emerald-500 transition-all shadow-2xs"
             />
-            <span className="absolute right-3 px-1.5 py-0.5 bg-white border border-slate-200 text-slate-400 rounded text-[10px] font-mono font-medium">
+            <span className="hidden sm:inline-block absolute right-3 px-1.5 py-0.5 bg-white border border-slate-200 text-slate-400 rounded text-[10px] font-mono font-medium">
               ⌘K
             </span>
           </div>
         </form>
 
-        {/* Right: Market Status & User Controls */}
-        <div className="flex items-center gap-3">
-          <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-800">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+        {/* Right: Dark Toggle, Market Status & User Controls */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              data-testid="theme-toggle"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 dark:bg-dark-card hover:bg-slate-200 dark:hover:bg-dark-cardHover border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all"
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+              </span>
+              <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
+          )}
+          <div
+            title={marketStatus?.message || 'NSE cash session: 09:15 - 15:30 IST (Mon-Fri)'}
+            className={`hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full border ${
+              marketStatus?.is_open
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-slate-100 border-slate-200 text-slate-700'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                marketStatus?.is_open ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+              }`}
+            ></span>
             <span className="text-[11px] font-bold uppercase tracking-wider font-mono">
-              NSE: 09:15 - 15:30 IST
+              {marketStatus
+                ? marketStatus.is_open
+                  ? `NSE OPEN • ${marketStatus.data_status.toUpperCase()}`
+                  : 'NSE CLOSED • HIST'
+                : 'NSE: 09:15 - 15:30 IST'}
             </span>
           </div>
 
@@ -236,10 +305,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onOpenAuth('register')}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-emerald-400"
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-emerald-400 whitespace-nowrap"
             >
-              <span className="material-symbols-outlined text-[16px]">bolt</span>
-              <span>Open Demo</span>
+              <span className="material-symbols-outlined text-[15px] sm:text-[16px]">bolt</span>
+              <span className="hidden xs:inline sm:inline">Open Demo</span>
+              <span className="xs:hidden sm:hidden">Demo</span>
             </button>
           )}
         </div>

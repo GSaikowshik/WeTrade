@@ -33,7 +33,7 @@ def test_buy_market_order_and_ledger(client):
 
     # Check cash deduction and position
     portfolio = client.get("/api/v1/portfolio", headers=headers).json()
-    assert float(portfolio["available_cash"]) == pytest_approx(100000.0 - expected_total_cost)
+    assert float(portfolio["available_cash"]) == pytest_approx(1000000.0 - expected_total_cost)
 
     positions = portfolio["positions"]
     assert len(positions) == 1
@@ -69,7 +69,7 @@ def test_unaffordable_buy_order_rejected(client):
 
     # Verify cash unchanged
     portfolio = client.get("/api/v1/portfolio", headers=headers).json()
-    assert float(portfolio["available_cash"]) == 100000.0
+    assert float(portfolio["available_cash"]) == 1000000.0
     assert len(portfolio["positions"]) == 0
 
 def test_oversell_rejected(client):
@@ -152,6 +152,11 @@ def test_limit_order_placement_and_cancellation(client):
     cancel_resp = client.post(f"/api/v1/orders/{order_id}/cancel", headers=headers)
     assert cancel_resp.status_code == 200
     assert cancel_resp.json()["status"] == "CANCELLED"
+
+def test_orders_invalid_status_filter_returns_400(client, user_a_auth):
+    resp = client.get("/api/v1/orders?status=INVALID_STATUS", headers=user_a_auth)
+    assert resp.status_code == 400
+    assert "Invalid order status" in resp.json()["detail"]
 
 def pytest_approx(expected, rel=1e-3):
     import pytest

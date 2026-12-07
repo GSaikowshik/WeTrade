@@ -33,6 +33,34 @@ const AppContent: React.FC = () => {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('wetrade_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
+        return 'dark';
+      }
+      if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+      }
+    } catch {
+      // ignore storage access issues
+    }
+    return 'light';
+  });
+
+  useEffect(() => {
+    try {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      localStorage.setItem('wetrade_theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const handleOpenAuth = (mode: 'login' | 'register' = 'login') => {
     setAuthModalMode(mode);
@@ -82,9 +110,9 @@ const AppContent: React.FC = () => {
         }
       }
 
-      // 2. Fetch market assets independently
+      // 2. Fetch market assets independently (NSE + Crypto for Journal/Portfolio lookups)
       try {
-        const assetList = await api.getAssets();
+        const assetList = await api.getAssets(undefined, 'all');
         setAssets(assetList);
       } catch (err) {
         console.error('Failed to bootstrap asset quotes', err);
@@ -111,30 +139,54 @@ const AppContent: React.FC = () => {
     setPortfolio(null);
   };
 
+  const handleResetSimulation = async () => {
+    if (!user) {
+      handleOpenAuth('register');
+      return;
+    }
+    if (portfolio && portfolio.can_reset === false && portfolio.next_reset_at) {
+      const nextDate = new Date(portfolio.next_reset_at).toLocaleString('en-IN');
+      window.alert(`You can only reset your paper account once every 7 days. Next reset available after ${nextDate}.`);
+      return;
+    }
+    if (!window.confirm('Reset your unified ₹10,00,000.00 INR paper account? Open NSE & Crypto positions and pending orders will be cleared. You can only reset once every 7 days.')) {
+      return;
+    }
+    try {
+      const resetSummary = await api.resetPortfolio();
+      setPortfolio(resetSummary);
+    } catch (err: any) {
+      window.alert(err?.message || 'Failed to reset paper portfolio.');
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans antialiased flex flex-col selection:bg-emerald-500 selection:text-slate-950">
+    <div className="min-h-screen bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100 font-sans antialiased flex flex-col selection:bg-emerald-500 selection:text-slate-950 transition-colors duration-200">
       {/* Dashboard navigation only */}
       {!isLandingPage && (
         <Navbar
           user={user}
           portfolio={portfolio}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
           onLogout={handleLogout}
           onOpenAuth={(mode) => handleOpenAuth(mode || 'register')}
+          onResetSimulation={handleResetSimulation}
         />
       )}
 
       <div
         className={
           isLandingPage
-            ? 'flex-1'
-            : 'md:pl-64 pt-[76px] flex-1 flex flex-col justify-between'
+            ? 'flex-1 overflow-x-hidden'
+            : 'md:pl-64 pt-[76px] flex-1 flex flex-col justify-between overflow-x-hidden'
         }
       >
         <main
           className={
             isLandingPage
               ? ''
-              : 'flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'
+              : 'flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8'
           }
         >
           <Routes>
@@ -144,6 +196,8 @@ const AppContent: React.FC = () => {
               element={
                 <LandingPage
                   user={user}
+                  theme={theme}
+                  onToggleTheme={handleToggleTheme}
                   onOpenAuth={handleOpenAuth}
                 />
               }
@@ -156,6 +210,7 @@ const AppContent: React.FC = () => {
                 <Dashboard
                   user={user}
                   portfolio={portfolio}
+                  initialAssets={assets}
                   onRefreshPortfolio={refreshPortfolio}
                   onOpenAuth={() => handleOpenAuth('login')}
                 />
@@ -167,7 +222,9 @@ const AppContent: React.FC = () => {
               path="/markets"
               element={
                 <Markets
+                  user={user}
                   portfolio={portfolio}
+                  initialAssets={assets}
                   onRefreshPortfolio={refreshPortfolio}
                 />
               }
@@ -180,18 +237,19 @@ const AppContent: React.FC = () => {
                   portfolio={portfolio}
                   assets={assets}
                   onRefreshPortfolio={refreshPortfolio}
+                  onResetSimulation={handleResetSimulation}
                 />
               }
             />
 
             <Route
               path="/orders"
-              element={<OrdersHistoryPage />}
+              element={<OrdersHistoryPage user={user} />}
             />
 
             <Route
               path="/journal"
-              element={<TradeJournalPage assets={assets} />}
+              element={<TradeJournalPage assets={assets} user={user} />}
             />
 
             <Route
@@ -208,7 +266,7 @@ const AppContent: React.FC = () => {
 
         {/* Existing dashboard footer only */}
         {!isLandingPage && (
-          <footer className="border-t border-slate-200/80 py-8 text-center text-xs text-slate-500 bg-white mt-12">
+          <footer className="border-t border-slate-200/80 dark:border-white/10 py-8 text-center text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-dark-surface mt-12">
             <div className="max-w-7xl mx-auto px-4 sm:px-8 space-y-1">
               <p className="font-semibold text-slate-700">
                 WeTrade &copy; {new Date().getFullYear()} — Virtual Trading &amp; Financial Learning Platform.

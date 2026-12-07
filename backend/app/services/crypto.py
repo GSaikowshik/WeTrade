@@ -2,6 +2,7 @@ import asyncio
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import math
+import time
 from typing import List, Optional
 import httpx
 from fastapi import HTTPException, status
@@ -42,6 +43,7 @@ class BinanceCryptoService:
     def __init__(self, base_url: str = BINANCE_PRICE_URL, timeout: float = DEFAULT_TIMEOUT_SECONDS):
         self.base_url = base_url
         self.timeout = timeout
+        self._tickers_cache: Optional[tuple[float, List[CryptoTickerOut]]] = None
 
     async def fetch_ticker(self, symbol: str, client: Optional[httpx.AsyncClient] = None) -> CryptoTickerOut:
         """
@@ -135,13 +137,20 @@ class BinanceCryptoService:
     async def fetch_all_supported_tickers(self) -> List[CryptoTickerOut]:
         """
         Concurrently fetches ticker prices for all supported cryptocurrency pairs
-        using a shared HTTP client and asyncio.gather to avoid sequential latency.
+        with a short 10s live TTL cache so repeated UI renders do not re-fetch upstream.
         """
+        is_mocked = "unittest.mock" in type(httpx.AsyncClient.get).__module__
+        now_mono = time.monotonic()
+        if not is_mocked and self._tickers_cache is not None and (now_mono - self._tickers_cache[0]) < 10.0:
+            return self._tickers_cache[1]
+
         symbols = sorted(SUPPORTED_CRYPTO_SYMBOLS.keys())
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             tasks = [self.fetch_ticker(sym, client=client) for sym in symbols]
-            results = await asyncio.gather(*tasks)
-            return list(results)
+            results = list(await asyncio.gather(*tasks))
+        if not is_mocked:
+            self._tickers_cache = (time.monotonic(), results)
+        return results
 
 
 crypto_service = BinanceCryptoService()

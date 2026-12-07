@@ -36,6 +36,54 @@ export interface Bar {
   close: number;
   volume: number;
   timestamp: string;
+  source?: string;
+  data_status?: string;
+  exchange?: string;
+  is_closed?: boolean;
+}
+
+export interface MarketStatus {
+  exchange: string;
+  market?: string;
+  is_open: boolean;
+  session: string;
+  as_of: string;
+  next_open?: string | null;
+  message: string;
+  source: string;
+  data_status: string;
+  observed_at: string;
+  received_at: string;
+}
+
+export interface CryptoPairQuote {
+  asset_id?: number | null;
+  symbol: string;
+  name: string;
+  base_asset: string;
+  quote_currency: string;
+  exchange: string;
+  market: string;
+  price: number;
+  price_inr: number;
+  bid?: number | null;
+  ask?: number | null;
+  bid_inr?: number | null;
+  ask_inr?: number | null;
+  previous_close?: number | null;
+  change?: number | null;
+  change_percent?: number | null;
+  high?: number | null;
+  low?: number | null;
+  high_inr?: number | null;
+  low_inr?: number | null;
+  volume?: number | null;
+  fx_rate_inr?: number;
+  fx_source?: string;
+  source: string;
+  data_status: string;
+  observed_at: string;
+  received_at: string;
 }
 
 export interface Quote {
@@ -63,6 +111,8 @@ export interface Position {
   symbol: string;
   name: string;
   exchange: string;
+  market?: string;
+  quote_currency?: string;
   quantity: number;
   average_cost: number;
   cost_basis: number;
@@ -91,6 +141,10 @@ export interface PortfolioSummary {
   currency: string;
   positions: Position[];
   allocations: Allocation[];
+  can_reset?: boolean;
+  last_reset_at?: string | null;
+  next_reset_at?: string | null;
+  reset_cooldown_days?: number;
 }
 
 export interface Execution {
@@ -111,6 +165,8 @@ export interface Order {
   asset_id: number;
   asset_symbol?: string;
   asset_name?: string;
+  asset_market?: string;
+  quote_currency?: string;
   side: OrderSide;
   order_type: OrderType;
   quantity: number;

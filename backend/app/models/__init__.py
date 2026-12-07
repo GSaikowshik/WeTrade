@@ -59,9 +59,27 @@ class Account(Base):
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 
     user = relationship("User", back_populates="accounts")
+    wallets = relationship("AccountWallet", back_populates="account", cascade="all, delete-orphan")
     ledger_entries = relationship("LedgerEntry", back_populates="account", cascade="all, delete-orphan")
     positions = relationship("Position", back_populates="account", cascade="all, delete-orphan")
     orders = relationship("Order", back_populates="account", cascade="all, delete-orphan")
+
+
+class AccountWallet(Base):
+    __tablename__ = "account_wallets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    account_id = Column(Integer, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True)
+    currency = Column(String(10), nullable=False)
+    balance = Column(Numeric(18, 4), default=0.0, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+    account = relationship("Account", back_populates="wallets")
+
+    __table_args__ = (
+        UniqueConstraint("account_id", "currency", name="uq_wallet_account_currency"),
+    )
 
 class Asset(Base):
     __tablename__ = "assets"

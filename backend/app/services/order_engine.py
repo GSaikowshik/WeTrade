@@ -11,27 +11,31 @@ from app.models import (
 )
 from app.config import settings
 
-def round_money(amount: Decimal) -> Decimal:
-    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+def round_money(amount: Decimal, dp: int = 2) -> Decimal:
+    quant = Decimal("0.0001") if dp >= 4 else Decimal("0.01")
+    return amount.quantize(quant, rounding=ROUND_HALF_UP)
 
 def round_shares(qty: Decimal) -> Decimal:
     return qty.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
 
-def calculate_fees(notional: Decimal) -> Decimal:
+def calculate_fees(notional: Decimal, is_crypto: bool = False) -> Decimal:
+    if is_crypto:
+        # Simulated crypto spot taker/maker fee: 0.10% of notional in INR
+        return round_money(notional * Decimal("0.001"), dp=2)
     # Brokerage: min(20, 0.03% of notional)
     brokerage = min(Decimal("20.00"), notional * Decimal("0.0003"))
     # Turnover + STT + regulatory simulation: 0.05% of notional
     statutory = notional * Decimal("0.0005")
     total_fee = brokerage + statutory
-    return round_money(total_fee)
+    return round_money(total_fee, dp=2)
 
-def apply_simulated_slippage(price: Decimal, side: OrderSide, bps: float = 5.0) -> Decimal:
+def apply_simulated_slippage(price: Decimal, side: OrderSide, bps: float = 5.0, dp: int = 2) -> Decimal:
     slippage_factor = Decimal(str(bps)) / Decimal("10000.0")
     if side == OrderSide.BUY:
         slipped = price * (Decimal("1.0") + slippage_factor)
     else:
         slipped = price * (Decimal("1.0") - slippage_factor)
-    return round_money(slipped)
+    return round_money(slipped, dp=dp)
 
 def execute_order_transaction(
     db: Session,
@@ -65,10 +69,15 @@ def execute_order_transaction(
     if not account:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found.")
 
-    # 3. Retrieve Asset & Latest Quote
+    # 3. Retrieve Asset & Latest Quote (Unified INR account for both NSE & Crypto)
     asset = db.query(Asset).filter(Asset.id == asset_id, Asset.is_enabled == True).first()
     if not asset:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found or disabled.")
+
+    is_crypto = asset.market == "crypto"
+    trade_currency = account.base_currency
+    money_dp = 4 if is_crypto else 2
+    available_cash = account.cash_balance
 
     latest_quote = db.query(Quote).filter(Quote.asset_id == asset_id).order_by(Quote.observed_at.desc()).first()
     now = datetime.now(timezone.utc)
@@ -117,7 +126,7 @@ def execute_order_transaction(
 
     if order_type == OrderType.MARKET:
         should_fill = True
-        fill_price = apply_simulated_slippage(quote_price, side, bps=settings.DEFAULT_SLIPPAGE_BPS)
+        fill_price = apply_simulated_slippage(quote_price, side, bps=settings.DEFAULT_SLIPPAGE_BPS, dp=money_dp)
     elif order_type == OrderType.LIMIT:
         if limit_price is None or limit_price <= 0:
             order.status = OrderStatus.REJECTED
@@ -129,22 +138,22 @@ def execute_order_transaction(
         if side == OrderSide.BUY:
             if quote_price <= limit_price:
                 should_fill = True
-                fill_price = min(limit_price, quote_price)
+                fill_price = round_money(min(limit_price, quote_price), dp=money_dp)
         else: # SELL
             if quote_price >= limit_price:
                 should_fill = True
-                fill_price = max(limit_price, quote_price)
+                fill_price = round_money(max(limit_price, quote_price), dp=money_dp)
 
     # 5. Validation Check
     if side == OrderSide.BUY:
         eval_price = fill_price if should_fill else (limit_price or quote_price)
-        estimated_notional = round_money(quantity * eval_price)
-        estimated_fees = calculate_fees(estimated_notional)
+        estimated_notional = round_money(quantity * eval_price, dp=money_dp)
+        estimated_fees = calculate_fees(estimated_notional, is_crypto=is_crypto)
         total_required_cash = estimated_notional + estimated_fees
 
-        if account.cash_balance < total_required_cash:
+        if available_cash < total_required_cash:
             order.status = OrderStatus.REJECTED
-            order.rejection_reason = f"Insufficient funds. Required: ₹{total_required_cash:,.2f}, Available: ₹{account.cash_balance:,.2f}"
+            order.rejection_reason = f"Insufficient funds. Required: ₹{total_required_cash:,.2f}, Available: ₹{available_cash:,.2f}"
             db.commit()
             return order
 
@@ -163,8 +172,8 @@ def execute_order_transaction(
         return order
 
     # 6. Execute Trade Atomically
-    notional = round_money(quantity * fill_price)
-    fees = calculate_fees(notional)
+    notional = round_money(quantity * fill_price, dp=money_dp)
+    fees = calculate_fees(notional, is_crypto=is_crypto)
 
     execution = Execution(
         order_id=order.id,
@@ -172,7 +181,7 @@ def execute_order_transaction(
         price=fill_price,
         fees=fees,
         executed_at=now,
-        execution_policy_version="v1_simulated_slippage_5bps",
+        execution_policy_version="v1_crypto_spot_slippage_5bps" if is_crypto else "v1_simulated_slippage_5bps",
         market_data_reference=f"mark_price_{quote_price}_observed_{now.isoformat()}"
     )
     db.add(execution)
@@ -183,26 +192,26 @@ def execute_order_transaction(
         new_balance = account.cash_balance - total_cost
         account.cash_balance = new_balance
 
-        # Ledger entries: Cash debit for shares purchase and fee entry
+        # Ledger entries: Cash debit for purchase and fee entry
         ledger_buy = LedgerEntry(
             account_id=account.id,
             order_id=order.id,
             entry_type=LedgerEntryType.ORDER_BUY,
-            currency="INR",
+            currency=trade_currency,
             amount=-notional,
-            resulting_balance=account.cash_balance + fees, # before fee
+            resulting_balance=new_balance + fees, # before fee
             created_at=now,
-            metadata_json=json.dumps({"symbol": asset.symbol, "shares": str(quantity), "price": str(fill_price)})
+            metadata_json=json.dumps({"symbol": asset.symbol, "shares": str(quantity), "price": str(fill_price), "market": asset.market})
         )
         ledger_fee = LedgerEntry(
             account_id=account.id,
             order_id=order.id,
             entry_type=LedgerEntryType.FEE,
-            currency="INR",
+            currency=trade_currency,
             amount=-fees,
             resulting_balance=new_balance,
             created_at=now,
-            metadata_json=json.dumps({"order_id": order.id, "type": "brokerage_and_statutory"})
+            metadata_json=json.dumps({"order_id": order.id, "type": "crypto_spot_fee" if is_crypto else "brokerage_and_statutory"})
         )
         db.add_all([ledger_buy, ledger_fee])
 
@@ -225,7 +234,7 @@ def execute_order_transaction(
             new_cost_basis = old_cost + notional
             position.quantity = new_qty
             position.cost_basis = new_cost_basis
-            position.average_cost = round_money(new_cost_basis / new_qty) if new_qty > 0 else Decimal("0.0")
+            position.average_cost = round_money(new_cost_basis / new_qty, dp=money_dp) if new_qty > 0 else Decimal("0.0")
             position.updated_at = now
 
     else: # SELL
@@ -235,7 +244,7 @@ def execute_order_transaction(
 
         # Realized P&L calculation
         avg_cost = position.average_cost
-        cost_basis_sold = round_money(quantity * avg_cost)
+        cost_basis_sold = round_money(quantity * avg_cost, dp=money_dp)
         realized_pnl = (notional - cost_basis_sold) - fees
         position.realized_pnl += realized_pnl
         position.quantity -= quantity
@@ -250,21 +259,21 @@ def execute_order_transaction(
             account_id=account.id,
             order_id=order.id,
             entry_type=LedgerEntryType.ORDER_SELL,
-            currency="INR",
+            currency=trade_currency,
             amount=notional,
-            resulting_balance=account.cash_balance + fees, # before fee
+            resulting_balance=new_balance + fees, # before fee
             created_at=now,
-            metadata_json=json.dumps({"symbol": asset.symbol, "shares": str(quantity), "price": str(fill_price)})
+            metadata_json=json.dumps({"symbol": asset.symbol, "shares": str(quantity), "price": str(fill_price), "market": asset.market})
         )
         ledger_fee = LedgerEntry(
             account_id=account.id,
             order_id=order.id,
             entry_type=LedgerEntryType.FEE,
-            currency="INR",
+            currency=trade_currency,
             amount=-fees,
             resulting_balance=new_balance,
             created_at=now,
-            metadata_json=json.dumps({"order_id": order.id, "type": "brokerage_and_statutory"})
+            metadata_json=json.dumps({"order_id": order.id, "type": "crypto_spot_fee" if is_crypto else "brokerage_and_statutory"})
         )
         db.add_all([ledger_sell, ledger_fee])
 

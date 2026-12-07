@@ -7,22 +7,35 @@ interface PortfolioPageProps {
   portfolio: PortfolioSummary | null;
   assets: Asset[];
   onRefreshPortfolio: () => void;
+  onResetSimulation?: () => void;
 }
 
 export const PortfolioPage: React.FC<PortfolioPageProps> = ({
   portfolio,
   assets,
   onRefreshPortfolio,
+  onResetSimulation,
 }) => {
   const [selectedAssetForTrade, setSelectedAssetForTrade] = useState<Asset | null>(null);
+  const [tradeInitialSide, setTradeInitialSide] = useState<'BUY' | 'SELL'>('BUY');
 
-  const totalValue = toNum(portfolio?.total_portfolio_value) || 100000;
-  const cash = toNum(portfolio?.available_cash) || 100000;
+  const totalValue = portfolio ? toNum(portfolio.total_portfolio_value) : 1000000;
+  const cash = portfolio ? toNum(portfolio.available_cash) : 1000000;
   const holdingsValue = toNum(portfolio?.total_market_value);
   const unrealized = toNum(portfolio?.total_unrealized_pnl);
   const unrealizedPct = toNum(portfolio?.total_unrealized_return_pct);
   const realized = toNum(portfolio?.total_realized_pnl);
   const fees = toNum(portfolio?.total_fees_paid);
+
+  const canReset = portfolio?.can_reset !== false;
+  const resetCountdown = (() => {
+    if (canReset || !portfolio?.next_reset_at) return null;
+    const diff = new Date(portfolio.next_reset_at).getTime() - Date.now();
+    if (diff <= 0) return null;
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    return `${days}d ${hours}h`;
+  })();
 
   const isUnrealizedUp = unrealized >= 0;
   const isRealizedUp = realized >= 0;
@@ -50,10 +63,24 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onResetSimulation && (
+            <button
+              type="button"
+              onClick={onResetSimulation}
+              className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                canReset
+                  ? 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                  : 'bg-amber-50 border-amber-200 text-amber-700'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]">restart_alt</span>
+              <span>{canReset ? 'Reset Account (7d rule)' : `Reset in ${resetCountdown}`}</span>
+            </button>
+          )}
           <div className="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700 flex items-center gap-2 shadow-2xs">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>Virtual Capital Verified</span>
+            <span>Unified ₹10,00,000 INR Account</span>
           </div>
         </div>
       </div>
@@ -71,7 +98,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
               ₹{fmtMoney(totalValue)}
             </div>
             <div className="text-xs text-slate-500 mt-1.5 flex items-center justify-between">
-              <span>Equities: ₹{fmtMoney(holdingsValue)}</span>
+              <span>Holdings: ₹{fmtMoney(holdingsValue)}</span>
               <span className="text-[11px] text-slate-400">Cash: ₹{fmtMoney(cash)}</span>
             </div>
           </div>
@@ -172,7 +199,99 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
         </div>
 
         {portfolio?.positions && portfolio.positions.length > 0 ? (
-          <div className="overflow-x-auto -mx-6 px-6">
+          <>
+            {/* Mobile Cards */}
+            <div className="md:hidden space-y-3">
+              {portfolio.positions.map((pos) => {
+                const posUnrealized = toNum(pos.unrealized_pnl);
+                const posReturnPct = toNum(pos.unrealized_return_pct);
+                const isUp = posUnrealized >= 0;
+                const matchedAsset = assets.find((a) => a.id === pos.asset_id);
+                const openSide = (side: 'BUY' | 'SELL') => {
+                  const targetAsset: Asset = matchedAsset || {
+                    id: pos.asset_id,
+                    symbol: pos.symbol,
+                    name: pos.name,
+                    asset_type: pos.market === 'crypto' ? 'crypto' : 'equity',
+                    market: pos.market || 'IN',
+                    exchange: pos.exchange,
+                    quote_currency: 'INR',
+                    current_price: pos.current_price,
+                    change_24h: 0,
+                    high_24h: pos.current_price,
+                    low_24h: pos.current_price,
+                    volume_24h: 0,
+                    data_status: 'live',
+                    last_updated_at: new Date().toISOString(),
+                  };
+                  setTradeInitialSide(side);
+                  setSelectedAssetForTrade(targetAsset);
+                };
+                return (
+                  <div
+                    key={`mob-pos-${pos.id}`}
+                    className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-900 text-sm">{pos.symbol}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${
+                              pos.market === 'crypto'
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-slate-100 text-slate-600 border border-slate-200'
+                            }`}
+                          >
+                            {pos.market === 'crypto' ? 'CRYPTO' : 'NSE'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{pos.name}</p>
+                      </div>
+                      <div className="text-right font-mono">
+                        <div className="font-bold text-sm text-slate-900">₹{fmtMoney(pos.market_value)}</div>
+                        <div className={`text-[11px] font-bold ${isUp ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          {isUp ? '+' : ''}₹{fmtMoney(posUnrealized)} ({isUp ? '+' : ''}{fmtPct(posReturnPct)}%)
+                        </div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 text-[11px] font-mono">
+                      <div>
+                        <span className="text-slate-500 block">Qty</span>
+                        <span className="font-semibold text-slate-900">{toNum(pos.quantity)}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">Avg Cost</span>
+                        <span className="font-semibold text-slate-900">₹{fmtMoney(pos.average_cost)}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">Mark</span>
+                        <span className="font-semibold text-slate-900">₹{fmtMoney(pos.current_price)}</span>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => openSide('BUY')}
+                        className="py-2 rounded-full bg-emerald-50 hover:bg-emerald-500 hover:text-slate-950 text-emerald-700 border border-emerald-200 text-xs font-bold transition-all"
+                      >
+                        Buy More
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openSide('SELL')}
+                        className="py-2 rounded-full bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-700 border border-rose-200 text-xs font-bold transition-all"
+                      >
+                        Sell
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto -mx-6 px-6">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 text-[11px] font-mono text-slate-500 uppercase tracking-wider h-10">
@@ -201,9 +320,20 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                             {pos.symbol.slice(0, 2)}
                           </div>
                           <div className="flex flex-col">
-                            <span className="font-bold text-slate-900 text-sm tracking-tight group-hover:text-emerald-600 transition-colors">
-                              {pos.symbol}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-900 text-sm tracking-tight group-hover:text-emerald-600 transition-colors">
+                                {pos.symbol}
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${
+                                  pos.market === 'crypto'
+                                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                    : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                }`}
+                              >
+                                {pos.market === 'crypto' ? 'CRYPTO' : 'NSE'}
+                              </span>
+                            </div>
                             <span className="text-[11px] text-slate-500">{pos.name}</span>
                           </div>
                         </div>
@@ -243,13 +373,60 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                       </td>
 
                       <td className="py-4 px-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => matchedAsset && setSelectedAssetForTrade(matchedAsset)}
-                          className="px-3.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-500 hover:text-slate-950 text-emerald-700 border border-emerald-200 text-xs font-semibold transition-all shadow-2xs active:scale-95"
-                        >
-                          Trade
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const targetAsset: Asset = matchedAsset || {
+                                id: pos.asset_id,
+                                symbol: pos.symbol,
+                                name: pos.name,
+                                asset_type: pos.market === 'crypto' ? 'crypto' : 'equity',
+                                market: pos.market || 'IN',
+                                exchange: pos.exchange,
+                                quote_currency: 'INR',
+                                current_price: pos.current_price,
+                                change_24h: 0,
+                                high_24h: pos.current_price,
+                                low_24h: pos.current_price,
+                                volume_24h: 0,
+                                data_status: 'live',
+                                last_updated_at: new Date().toISOString(),
+                              };
+                              setTradeInitialSide('BUY');
+                              setSelectedAssetForTrade(targetAsset);
+                            }}
+                            className="px-3 py-1 rounded-full bg-emerald-50 hover:bg-emerald-500 hover:text-slate-950 text-emerald-700 border border-emerald-200 text-xs font-semibold transition-all"
+                          >
+                            Buy
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const targetAsset: Asset = matchedAsset || {
+                                id: pos.asset_id,
+                                symbol: pos.symbol,
+                                name: pos.name,
+                                asset_type: pos.market === 'crypto' ? 'crypto' : 'equity',
+                                market: pos.market || 'IN',
+                                exchange: pos.exchange,
+                                quote_currency: 'INR',
+                                current_price: pos.current_price,
+                                change_24h: 0,
+                                high_24h: pos.current_price,
+                                low_24h: pos.current_price,
+                                volume_24h: 0,
+                                data_status: 'live',
+                                last_updated_at: new Date().toISOString(),
+                              };
+                              setTradeInitialSide('SELL');
+                              setSelectedAssetForTrade(targetAsset);
+                            }}
+                            className="px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-700 border border-rose-200 text-xs font-semibold transition-all"
+                          >
+                            Sell
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -257,14 +434,15 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <div className="py-16 text-center text-slate-500 text-xs">
             <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center mx-auto mb-3 text-slate-400">
               <span className="material-symbols-outlined text-[28px]">pie_chart</span>
             </div>
-            <p className="font-semibold text-slate-800 text-base">No active equity positions</p>
+            <p className="font-semibold text-slate-800 text-base">No active positions yet</p>
             <p className="mt-1 text-slate-500 max-w-sm mx-auto">
-              You have ₹1,00,000.00 virtual cash available to allocate across NSE top equities.
+              You have ₹10,00,000.00 virtual INR available to allocate across NSE equities and Crypto Spot pairs.
             </p>
           </div>
         )}
@@ -319,7 +497,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
       {selectedAssetForTrade && (
         <OrderTicket
           asset={selectedAssetForTrade}
-          availableCash={portfolio ? toNum(portfolio.available_cash) : 100000}
+          initialSide={tradeInitialSide}
+          availableCash={portfolio ? toNum(portfolio.available_cash) : 1000000}
           availablePositionQty={
             portfolio?.positions?.find((p) => p.asset_id === selectedAssetForTrade.id)?.quantity ?? 0
           }

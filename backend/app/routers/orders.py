@@ -2,9 +2,11 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import Order, Account, User, Asset
+from app.models import Order, OrderStatus, Account, User, Asset
 from app.schemas import OrderCreate, OrderOut
 from app.dependencies import get_current_user, get_current_account
+from app.services.market_data_sync import sync_asset_quote
+from app.services.crypto_market_sync import sync_crypto_asset_quote
 from app.services.order_engine import execute_order_transaction, cancel_pending_order
 
 router = APIRouter(tags=["Orders"])
@@ -17,6 +19,8 @@ def _format_order(order: Order) -> OrderOut:
         asset_id=order.asset_id,
         asset_symbol=order.asset.symbol if order.asset else None,
         asset_name=order.asset.name if order.asset else None,
+        asset_market=order.asset.market if order.asset else None,
+        quote_currency=order.asset.quote_currency if order.asset else None,
         side=order.side,
         order_type=order.order_type,
         quantity=order.quantity,
@@ -33,12 +37,18 @@ def _format_order(order: Order) -> OrderOut:
     )
 
 @router.post("/orders", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
-def submit_order(
+async def submit_order(
     req: OrderCreate,
     current_user: User = Depends(get_current_user),
     current_account: Account = Depends(get_current_account),
     db: Session = Depends(get_db)
 ):
+    asset = db.query(Asset).filter(Asset.id == req.asset_id, Asset.is_enabled == True).first()
+    if asset:
+        if asset.market == "crypto":
+            await sync_crypto_asset_quote(db, asset)
+        else:
+            await sync_asset_quote(db, asset)
     order = execute_order_transaction(
         db=db,
         account_id=current_account.id,
@@ -61,7 +71,15 @@ def list_orders(
 ):
     q = db.query(Order).join(Asset).filter(Order.account_id == current_account.id)
     if status_filter:
-        q = q.filter(Order.status == status_filter.upper())
+        try:
+            parsed_status = OrderStatus(status_filter.strip().upper())
+        except ValueError:
+            valid = ", ".join(s.value for s in OrderStatus)
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid order status '{status_filter}'. Valid values: {valid}"
+            )
+        q = q.filter(Order.status == parsed_status)
     orders = q.order_by(Order.created_at.desc()).limit(limit).all()
     return [_format_order(o) for o in orders]
 

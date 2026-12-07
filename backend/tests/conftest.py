@@ -1,3 +1,6 @@
+import os
+os.environ.setdefault("MARKET_DATA_DISABLE_LIVE", "true")
+
 import pytest
 from decimal import Decimal
 from fastapi.testclient import TestClient

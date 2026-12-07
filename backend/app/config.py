@@ -17,8 +17,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     
     # Trading Defaults
-    STARTING_BALANCE_INR: float = 100000.0
+    STARTING_BALANCE_INR: float = 1000000.0
     BASE_CURRENCY: str = "INR"
+    DEFAULT_USD_INR_RATE: float = 92.715
+    RESET_COOLDOWN_DAYS: int = 7
     MAX_QUOTE_AGE_SECONDS: int = 60
     DEFAULT_SLIPPAGE_BPS: float = 5.0  # 0.05%
     

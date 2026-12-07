@@ -15,12 +15,12 @@ def test_user_registration_and_starting_balance(client):
 
     headers = {"Authorization": f"Bearer {data['access_token']}"}
 
-    # Verify wallet has starting balance of ₹100,000
+    # Verify wallet has starting balance of ₹10,00,000
     portfolio_resp = client.get("/api/v1/portfolio", headers=headers)
     assert portfolio_resp.status_code == 200
     portfolio = portfolio_resp.json()
-    assert float(portfolio["available_cash"]) == 100000.0
-    assert float(portfolio["total_portfolio_value"]) == 100000.0
+    assert float(portfolio["available_cash"]) == 1000000.0
+    assert float(portfolio["total_portfolio_value"]) == 1000000.0
 
     # Verify initial ledger entry
     ledger_resp = client.get("/api/v1/ledger", headers=headers)
@@ -28,8 +28,8 @@ def test_user_registration_and_starting_balance(client):
     ledger = ledger_resp.json()
     assert len(ledger) >= 1
     assert ledger[0]["entry_type"] == "DEPOSIT"
-    assert float(ledger[0]["amount"]) == 100000.0
-    assert float(ledger[0]["resulting_balance"]) == 100000.0
+    assert float(ledger[0]["amount"]) == 1000000.0
+    assert float(ledger[0]["resulting_balance"]) == 1000000.0
 
 def test_duplicate_registration_fails(client):
     email = f"dup_{uuid.uuid4().hex[:8]}@example.com"
@@ -56,5 +56,11 @@ def test_login_flow(client):
 
 def test_unauthenticated_protected_route(client):
     resp = client.get("/api/v1/users/me")
+    assert resp.status_code == 401
+
+def test_invalid_token_sub_returns_401(client):
+    from app.services.auth import create_access_token
+    bad_token = create_access_token({"sub": "not-an-integer"})
+    resp = client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {bad_token}"})
     assert resp.status_code == 401
 

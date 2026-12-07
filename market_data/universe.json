@@ -1,0 +1,86 @@
+{
+  "default_exchange": "NSE",
+  "default_currency": "INR",
+  "assets": [
+    {
+      "symbol": "RELIANCE",
+      "name": "Reliance Industries Limited",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "1339.00"
+    },
+    {
+      "symbol": "TCS",
+      "name": "Tata Consultancy Services Limited",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "3985.50"
+    },
+    {
+      "symbol": "HDFCBANK",
+      "name": "HDFC Bank Limited",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "1724.80"
+    },
+    {
+      "symbol": "INFY",
+      "name": "Infosys Limited",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "1884.25"
+    },
+    {
+      "symbol": "ICICIBANK",
+      "name": "ICICI Bank Limited",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "1298.40"
+    },
+    {
+      "symbol": "SBIN",
+      "name": "State Bank of India",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "812.60"
+    },
+    {
+      "symbol": "ITC",
+      "name": "ITC Limited",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "476.35"
+    },
+    {
+      "symbol": "LT",
+      "name": "Larsen & Toubro Limited",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "3642.10"
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "name": "Bharti Airtel Limited",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "1615.75"
+    },
+    {
+      "symbol": "HINDUNILVR",
+      "name": "Hindustan Unilever Limited",
+      "exchange": "NSE",
+      "currency": "INR",
+      "instrument_type": "EQUITY",
+      "demo_base_price": "2488.90"
+    }
+  ]
+}

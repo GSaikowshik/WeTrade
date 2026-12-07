@@ -71,4 +71,44 @@ describe('OrderTicket Component', () => {
 
     expect(screen.getByText(/You do not hold enough shares of INFY to sell/i)).toBeInTheDocument();
   });
+
+  it('supports crypto spot pairs settled in unified INR with fractional quantities and allocation presets', () => {
+    const mockCryptoAsset: Asset = {
+      id: 99,
+      symbol: 'BTC-USDT',
+      name: 'Bitcoin',
+      asset_type: 'crypto',
+      market: 'crypto',
+      exchange: 'binance',
+      quote_currency: 'INR',
+      current_price: 4350000,
+      change_24h: 1.25,
+      high_24h: 4400000,
+      low_24h: 4300000,
+      volume_24h: 25000,
+      data_status: 'live',
+      last_updated_at: '2026-12-07T12:00:00Z',
+    };
+
+    render(
+      <OrderTicket
+        asset={mockCryptoAsset}
+        spotReference={{ priceUsd: 46950, quoteCurrency: 'USDT', fxRateInr: 92.65 }}
+        availableCash={1000000}
+        availablePositionQty={0.5}
+        onClose={vi.fn()}
+        onOrderSuccess={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('BTC-USDT')).toBeInTheDocument();
+    expect(screen.getByText('BINANCE:SPOT')).toBeInTheDocument();
+    expect(screen.getByText(/Unified INR Wallet/i)).toBeInTheDocument();
+    expect(screen.getByText(/Spot Fee \(0.10% Sim\)/i)).toBeInTheDocument();
+    expect(screen.getByText('Buy 0.01 BTC-USDT')).toBeInTheDocument();
+
+    const qtyInput = screen.getByDisplayValue('0.01');
+    fireEvent.change(qtyInput, { target: { value: '0.05' } });
+    expect(screen.getByText('Buy 0.05 BTC-USDT')).toBeInTheDocument();
+  });
 });

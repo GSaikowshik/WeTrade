@@ -7,18 +7,23 @@ interface PriceChartProps {
   symbol: string;
   currency?: string;
   interval: string;
+  intervals?: string[];
   onIntervalChange: (interval: string) => void;
 }
+
+const DEFAULT_INTERVALS = ['1m', '5m', '15m', '1H', '1D'];
 
 export const PriceChart: React.FC<PriceChartProps> = ({
   bars,
   symbol,
-  currency: _currency = 'INR',
+  currency = 'INR',
   interval,
+  intervals = DEFAULT_INTERVALS,
   onIntervalChange,
 }) => {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [chartMode, setChartMode] = useState<'candles' | 'line'>('candles');
+  const currencyPrefix = currency === 'INR' ? '₹' : '$';
 
   if (!bars || bars.length === 0) {
     return (
@@ -67,17 +72,20 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     .join(' ');
 
   return (
-    <div className="bg-white rounded-[28px] border border-slate-200/90 p-6 flex flex-col space-y-4 shadow-sm">
+    <div className="bg-white rounded-[28px] border border-slate-200/90 p-4 sm:p-6 flex flex-col space-y-4 shadow-sm">
       {/* Chart Top Bar Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-xl font-black text-slate-900 tracking-tight">
             {symbol}
           </span>
           <div className="flex items-center gap-2 font-mono">
             <span className="text-xl font-black text-slate-900">
-              ₹{fmtMoney(activeClose)}
+              {currencyPrefix}{fmtMoney(activeClose)}
             </span>
+            {currency !== 'INR' && (
+              <span className="text-[10px] font-bold text-slate-400 uppercase">{currency}</span>
+            )}
             <span
               className={`font-bold px-2 py-0.5 rounded-lg text-xs ${
                 isUpBar
@@ -85,7 +93,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   : 'bg-rose-50 text-rose-700 border border-rose-200'
               }`}
             >
-              {isUpBar ? '+' : ''}₹{fmtMoney(activeClose - activeOpen)} ({fmtPct(barPctChange)}%)
+              {isUpBar ? '+' : ''}{currencyPrefix}{fmtMoney(activeClose - activeOpen)} ({fmtPct(barPctChange)}%)
             </span>
           </div>
 
@@ -98,7 +106,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         </div>
 
         {/* View Toggle & Intervals */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           <div className="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200 text-xs shadow-2xs">
             <button
               type="button"
@@ -126,13 +134,13 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200 text-xs font-mono shadow-2xs">
-            {['15m', '1H', '1D'].map((res) => (
+          <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-2xl sm:rounded-full border border-slate-200 text-[11px] sm:text-xs font-mono shadow-2xs">
+            {intervals.map((res) => (
               <button
                 key={res}
                 type="button"
                 onClick={() => onIntervalChange(res)}
-                className={`px-3 py-1 rounded-full font-bold transition-all ${
+                className={`px-2.5 sm:px-3 py-1 rounded-full font-bold transition-all ${
                   interval === res
                     ? 'bg-emerald-500 text-slate-950 shadow-xs'
                     : 'text-slate-500 hover:text-slate-900'
@@ -146,10 +154,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({
       </div>
 
       {/* SVG Neon Chart Canvas */}
-      <div className="relative w-full overflow-x-auto select-none">
+      <div className="relative w-full select-none">
         <svg
           viewBox={`0 0 ${chartWidth} ${chartHeight + volumeHeight + 25}`}
-          className="w-full h-auto min-w-[640px]"
+          className="w-full h-auto"
           onMouseLeave={() => setHoverIndex(null)}
         >
           {/* Gridlines */}
@@ -173,7 +181,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   fontSize="10"
                   fontFamily="Geist, monospace"
                 >
-                  ₹{gridVal.toFixed(0)}
+                  {currencyPrefix}{gridVal >= 100 ? gridVal.toFixed(0) : gridVal.toFixed(2)}
                 </text>
               </g>
             );
@@ -283,14 +291,33 @@ export const PriceChart: React.FC<PriceChartProps> = ({
       <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 font-mono">
         <span className="flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-          <span>We Trade Seeded Feed • Delayed simulated OHLCV data</span>
+          <span>
+            {activeBar.source === 'yahoo_finance'
+              ? `Yahoo Finance • ${activeBar.data_status || 'historical'} OHLCV data`
+              : activeBar.source === 'binance'
+              ? `Binance Spot • ${activeBar.data_status || 'historical'} OHLCV data${activeBar.is_closed === false ? ' (Forming)' : ''}`
+              : activeBar.source === 'coinbase'
+              ? `Coinbase Exchange • ${activeBar.data_status || 'historical'} OHLCV data`
+              : activeBar.source === 'kraken'
+              ? `Kraken • ${activeBar.data_status || 'historical'} OHLCV data`
+              : activeBar.source === 'demo_provider'
+              ? 'Demo Provider • Seeded simulated OHLCV data'
+              : 'We Trade Seeded Feed • Delayed simulated OHLCV data'}
+          </span>
         </span>
         <span className="text-[11px]">
-          {new Date(activeBar.timestamp).toLocaleDateString('en-IN', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })}
+          {['1m', '5m', '15m', '30m', '60m', '1h', '1H', '4h'].includes(interval)
+            ? new Date(activeBar.timestamp).toLocaleString('en-IN', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : new Date(activeBar.timestamp).toLocaleDateString('en-IN', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
         </span>
       </div>
     </div>

@@ -1,0 +1,63 @@
+{
+  "default_market": "crypto",
+  "default_exchange": "binance",
+  "default_quote_currency": "USDT",
+  "assets": [
+    {
+      "symbol": "BTC-USDT",
+      "base_asset": "BTC",
+      "quote_currency": "USDT",
+      "name": "Bitcoin",
+      "exchange": "binance",
+      "demo_base_price": "47400.00"
+    },
+    {
+      "symbol": "ETH-USDT",
+      "base_asset": "ETH",
+      "quote_currency": "USDT",
+      "name": "Ethereum",
+      "exchange": "binance",
+      "demo_base_price": "2350.00"
+    },
+    {
+      "symbol": "BNB-USDT",
+      "base_asset": "BNB",
+      "quote_currency": "USDT",
+      "name": "BNB",
+      "exchange": "binance",
+      "demo_base_price": "590.00"
+    },
+    {
+      "symbol": "SOL-USDT",
+      "base_asset": "SOL",
+      "quote_currency": "USDT",
+      "name": "Solana",
+      "exchange": "binance",
+      "demo_base_price": "105.00"
+    },
+    {
+      "symbol": "XRP-USDT",
+      "base_asset": "XRP",
+      "quote_currency": "USDT",
+      "name": "XRP",
+      "exchange": "binance",
+      "demo_base_price": "1.85"
+    },
+    {
+      "symbol": "DOGE-USDT",
+      "base_asset": "DOGE",
+      "quote_currency": "USDT",
+      "name": "Dogecoin",
+      "exchange": "binance",
+      "demo_base_price": "0.14"
+    },
+    {
+      "symbol": "ADA-USDT",
+      "base_asset": "ADA",
+      "quote_currency": "USDT",
+      "name": "Cardano",
+      "exchange": "binance",
+      "demo_base_price": "0.62"
+    }
+  ]
+}

@@ -43,6 +43,48 @@ describe('PriceChart Component', () => {
     expect(screen.getByText(/We Trade Seeded Feed/i)).toBeInTheDocument();
   });
 
+  it('renders live Yahoo Finance source label when provided', () => {
+    render(
+      <PriceChart
+        bars={[
+          {
+            ...mockBars[0],
+            source: 'yahoo_finance',
+            data_status: 'historical',
+          },
+        ]}
+        symbol="RELIANCE"
+        interval="1m"
+        onIntervalChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Yahoo Finance/i)).toBeInTheDocument();
+    expect(screen.getByText('1m')).toBeInTheDocument();
+  });
+
+  it('renders crypto Binance Spot label and custom interval set', () => {
+    render(
+      <PriceChart
+        bars={[
+          {
+            ...mockBars[0],
+            source: 'binance',
+            data_status: 'historical',
+            exchange: 'binance',
+          },
+        ]}
+        symbol="BTC-USDT"
+        currency="USDT"
+        interval="4h"
+        intervals={['1m', '5m', '15m', '30m', '1h', '4h', '1d']}
+        onIntervalChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Binance Spot/i)).toBeInTheDocument();
+    expect(screen.getByText('4h')).toBeInTheDocument();
+    expect(screen.getByText('USDT')).toBeInTheDocument();
+  });
+
   it('renders empty state when no bars provided', () => {
     render(
       <PriceChart

@@ -5,6 +5,8 @@ import type { User } from '../types';
 
 interface LandingPageProps {
   user?: User | null;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
   onOpenAuth?: (mode?: 'login' | 'register') => void;
 }
 
@@ -101,12 +103,12 @@ const Sparkline: React.FC<{ down?: boolean }> = ({ down }) => (
   </svg>
 );
 
-const LandingPage: React.FC<LandingPageProps> = ({ user, onOpenAuth }) => {
+const LandingPage: React.FC<LandingPageProps> = ({ user, theme = 'light', onToggleTheme, onOpenAuth }) => {
   return (
-    <div className="min-h-screen overflow-hidden bg-white text-slate-900">
+    <div className="min-h-screen overflow-hidden bg-white dark:bg-dark-bg text-slate-900 dark:text-slate-100 transition-colors duration-200">
       {/* Navigation */}
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur-xl">
-        <nav className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 sm:px-8">
+      <header className="sticky top-0 z-50 border-b border-slate-100 dark:border-white/10 bg-white/95 dark:bg-dark-surface/95 backdrop-blur-xl">
+        <nav className="mx-auto flex h-[72px] sm:h-[76px] max-w-7xl items-center justify-between px-3 sm:px-8 gap-2">
           <Link to="/" className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400 text-xl font-black text-slate-950 shadow-sm">
               W
@@ -134,6 +136,20 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, onOpenAuth }) => {
           </div>
 
           <div className="flex items-center gap-3">
+            {onToggleTheme && (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                data-testid="landing-theme-toggle"
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-dark-card px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 transition hover:bg-slate-100 dark:hover:bg-dark-cardHover"
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+                </span>
+                <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+              </button>
+            )}
             {user ? (
               <>
                 <span className="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 sm:inline-flex">
@@ -142,7 +158,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, onOpenAuth }) => {
                 </span>
                 <Link
                   to="/dashboard"
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-400"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-emerald-500 px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-400 whitespace-nowrap"
                 >
                   Dashboard <span aria-hidden="true">→</span>
                 </Link>
@@ -152,14 +168,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => onOpenAuth?.('login')}
-                  className="rounded-full px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                  className="rounded-full px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-slate-700 transition hover:bg-slate-100 whitespace-nowrap"
                 >
                   Sign In
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenAuth?.('register')}
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-400"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-emerald-500 px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-400 whitespace-nowrap"
                 >
                   Open Demo <span aria-hidden="true">↗</span>
                 </button>
@@ -181,7 +197,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, onOpenAuth }) => {
                 YOUR FIRST STEP INTO THE MARKETS
               </div>
 
-              <h1 className="text-5xl font-semibold leading-[1.07] tracking-[-0.055em] text-slate-900 sm:text-6xl lg:text-[76px]">
+              <h1 className="text-4xl font-semibold leading-[1.07] tracking-[-0.04em] sm:tracking-[-0.055em] text-slate-900 sm:text-6xl lg:text-[76px]">
                 The market is your classroom.
                 <span className="mt-2 block text-emerald-500">
                   Your money stays yours.
@@ -240,7 +256,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, onOpenAuth }) => {
                       Your practice portfolio
                     </p>
                     <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                      ₹1,00,000
+                      ₹10,00,000
                     </p>
                     <p className="mt-2 text-sm text-slate-500">
                       Example virtual starting balance
@@ -309,7 +325,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, onOpenAuth }) => {
                 <div className="mt-5 grid grid-cols-2 gap-3">
                   <div className="rounded-2xl border border-slate-100 p-4">
                     <p className="text-xs text-slate-500">Virtual cash</p>
-                    <p className="mt-2 text-lg font-bold">₹1,00,000</p>
+                    <p className="mt-2 text-lg font-bold">₹10,00,000</p>
                     <div className="mt-3 h-1.5 rounded-full bg-emerald-100">
                       <div className="h-full w-full rounded-full bg-emerald-400" />
                     </div>
@@ -471,7 +487,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, onOpenAuth }) => {
         </section>
 
         {/* Why WeTrade */}
-        <section id="why-wetrade" className="bg-slate-950 py-20 text-white sm:py-28">
+        <section id="why-wetrade" className="bg-slate-950 dark:border-y dark:border-white/10 py-20 text-white sm:py-28">
           <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-20">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-400">

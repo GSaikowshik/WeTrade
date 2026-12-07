@@ -11,7 +11,9 @@ import {
   AnalyticsSummary,
   OrderSide,
   OrderType,
-  CryptoTicker
+  CryptoTicker,
+  CryptoPairQuote,
+  MarketStatus
 } from '../types';
 
 const RAW_API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
@@ -25,6 +27,7 @@ const API_BASE = RAW_API_URL
 
 class ApiClient {
   private token: string | null = null;
+  private pendingGets = new Map<string, Promise<unknown>>();
 
   constructor() {
     this.token = localStorage.getItem('wetrade_token');
@@ -44,52 +47,74 @@ class ApiClient {
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...(options.headers as Record<string, string>),
+    const method = (options.method || 'GET').toUpperCase();
+    const dedupeKey = method === 'GET' ? `${this.token || 'anon'}:${endpoint}` : null;
+
+    if (dedupeKey) {
+      const existing = this.pendingGets.get(dedupeKey);
+      if (existing) {
+        return existing as Promise<T>;
+      }
+    }
+
+    const execute = async (): Promise<T> => {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(options.headers as Record<string, string>),
+      };
+
+      if (this.token) {
+        headers['Authorization'] = `Bearer ${this.token}`;
+      }
+
+      const response = await fetch(`${API_BASE}${endpoint}`, {
+        ...options,
+        headers,
+      });
+
+      if (response.status === 204) {
+        return {} as T;
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        if (response.status === 405) {
+          throw new Error('405 Method Not Allowed: The frontend is hitting a static route instead of the backend. Make sure VITE_API_URL is configured in your Vercel project settings.');
+        }
+        throw new Error(`API returned non-JSON response (${response.status} ${response.statusText}). Verify that VITE_API_URL points to your active Render backend.`);
+      }
+
+      if (!response.ok) {
+        let errorMsg = `Request failed (${response.status})`;
+        try {
+          const errorData = await response.json();
+          if (errorData.detail) {
+            if (typeof errorData.detail === 'string') {
+              errorMsg = errorData.detail;
+            } else if (Array.isArray(errorData.detail) && errorData.detail[0]?.msg) {
+              errorMsg = errorData.detail[0].msg;
+            } else {
+              errorMsg = JSON.stringify(errorData.detail);
+            }
+          }
+        } catch {
+          // ignore
+        }
+        throw new Error(errorMsg);
+      }
+
+      return response.json();
     };
 
-    if (this.token) {
-      headers['Authorization'] = `Bearer ${this.token}`;
+    if (!dedupeKey) {
+      return execute();
     }
 
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-      ...options,
-      headers,
+    const promise = execute().finally(() => {
+      this.pendingGets.delete(dedupeKey);
     });
-
-    if (response.status === 204) {
-      return {} as T;
-    }
-
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
-      if (response.status === 405) {
-        throw new Error('405 Method Not Allowed: The frontend is hitting a static route instead of the backend. Make sure VITE_API_URL is configured in your Vercel project settings.');
-      }
-      throw new Error(`API returned non-JSON response (${response.status} ${response.statusText}). Verify that VITE_API_URL points to your active Render backend.`);
-    }
-
-    if (!response.ok) {
-      let errorMsg = `Request failed (${response.status})`;
-      try {
-        const errorData = await response.json();
-        if (errorData.detail) {
-          if (typeof errorData.detail === 'string') {
-            errorMsg = errorData.detail;
-          } else if (Array.isArray(errorData.detail) && errorData.detail[0]?.msg) {
-            errorMsg = errorData.detail[0].msg;
-          } else {
-            errorMsg = JSON.stringify(errorData.detail);
-          }
-        }
-      } catch {
-        // ignore
-      }
-      throw new Error(errorMsg);
-    }
-
-    return response.json();
+    this.pendingGets.set(dedupeKey, promise);
+    return promise;
   }
 
   // Auth
@@ -120,9 +145,12 @@ class ApiClient {
   }
 
   // Assets
-  async getAssets(query?: string): Promise<Asset[]> {
-    const url = query ? `/assets?query=${encodeURIComponent(query)}` : '/assets';
-    return this.request<Asset[]>(url);
+  async getAssets(query?: string, market?: 'IN' | 'crypto' | 'all'): Promise<Asset[]> {
+    const params = new URLSearchParams();
+    if (query) params.set('query', query);
+    if (market) params.set('market', market);
+    const qs = params.toString();
+    return this.request<Asset[]>(qs ? `/assets?${qs}` : '/assets');
   }
 
   async getAsset(assetId: number): Promise<Asset> {
@@ -133,17 +161,40 @@ class ApiClient {
     return this.request<Quote[]>(`/assets/${assetId}/quotes`);
   }
 
-  async getAssetBars(assetId: number, interval = '1D'): Promise<Bar[]> {
-    return this.request<Bar[]>(`/assets/${assetId}/bars?interval=${interval}`);
+  async getAssetBars(assetId: number, interval = '1D', range?: string): Promise<Bar[]> {
+    const params = new URLSearchParams({ interval });
+    if (range) params.set('range', range);
+    return this.request<Bar[]>(`/assets/${assetId}/bars?${params.toString()}`);
   }
 
-  // Crypto Market Data (Binance Public Spot)
+  async getMarketStatus(): Promise<MarketStatus> {
+    return this.request<MarketStatus>('/assets/market-status');
+  }
+
+  // Crypto Market Data (Binance -> Coinbase -> Kraken via market_data)
   async getCryptoTickers(): Promise<CryptoTicker[]> {
     return this.request<CryptoTicker[]>('/crypto/tickers');
   }
 
   async getCryptoTicker(symbol: string): Promise<CryptoTicker> {
     return this.request<CryptoTicker>(`/crypto/ticker?symbol=${encodeURIComponent(symbol)}`);
+  }
+
+  async getCryptoUniverseQuotes(): Promise<CryptoPairQuote[]> {
+    return this.request<CryptoPairQuote[]>('/crypto/universe');
+  }
+
+  async getCryptoPairQuote(symbol: string): Promise<CryptoPairQuote> {
+    return this.request<CryptoPairQuote>(`/crypto/quote?symbol=${encodeURIComponent(symbol)}`);
+  }
+
+  async getCryptoBars(symbol: string, interval = '1m', range = '1d'): Promise<Bar[]> {
+    const params = new URLSearchParams({ symbol, interval, range });
+    return this.request<Bar[]>(`/crypto/bars?${params.toString()}`);
+  }
+
+  async getCryptoMarketStatus(): Promise<MarketStatus> {
+    return this.request<MarketStatus>('/crypto/market-status');
   }
 
   // Watchlist
@@ -193,6 +244,12 @@ class ApiClient {
   // Portfolio & History
   async getPortfolio(): Promise<PortfolioSummary> {
     return this.request<PortfolioSummary>('/portfolio');
+  }
+
+  async resetPortfolio(): Promise<PortfolioSummary> {
+    return this.request<PortfolioSummary>('/portfolio/reset', {
+      method: 'POST',
+    });
   }
 
   async getLedger(): Promise<LedgerEntry[]> {

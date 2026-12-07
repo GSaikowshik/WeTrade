@@ -1,90 +1,118 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from pathlib import Path
 import random
+import sys
 from sqlalchemy.orm import Session
+from app.config import settings
 from app.models import Asset, Quote, Bar
 from app.database import SessionLocal
 
-DEMO_ASSETS = [
-    {
-        "symbol": "RELIANCE",
-        "name": "Reliance Industries Limited",
-        "exchange": "NSE",
-        "market": "IN",
-        "quote_currency": "INR",
-        "asset_type": "equity",
-        "base_price": Decimal("2945.50"),
-        "change_24h": Decimal("1.25"),
-        "high_24h": Decimal("2968.00"),
-        "low_24h": Decimal("2912.10"),
-        "volume_24h": Decimal("4821000.0"),
-    },
-    {
-        "symbol": "TCS",
-        "name": "Tata Consultancy Services Limited",
-        "exchange": "NSE",
-        "market": "IN",
-        "quote_currency": "INR",
-        "asset_type": "equity",
-        "base_price": Decimal("3820.00"),
-        "change_24h": Decimal("-0.65"),
-        "high_24h": Decimal("3855.00"),
-        "low_24h": Decimal("3802.50"),
-        "volume_24h": Decimal("2154000.0"),
-    },
-    {
-        "symbol": "INFY",
-        "name": "Infosys Limited",
-        "exchange": "NSE",
-        "market": "IN",
-        "quote_currency": "INR",
-        "asset_type": "equity",
-        "base_price": Decimal("1884.25"),
-        "change_24h": Decimal("2.10"),
-        "high_24h": Decimal("1898.00"),
-        "low_24h": Decimal("1850.00"),
-        "volume_24h": Decimal("6432000.0"),
-    },
-    {
-        "symbol": "HDFCBANK",
-        "name": "HDFC Bank Limited",
-        "exchange": "NSE",
-        "market": "IN",
-        "quote_currency": "INR",
-        "asset_type": "equity",
-        "base_price": Decimal("1678.80"),
-        "change_24h": Decimal("0.45"),
-        "high_24h": Decimal("1692.00"),
-        "low_24h": Decimal("1665.50"),
-        "volume_24h": Decimal("8912000.0"),
-    },
-    {
-        "symbol": "ICICIBANK",
-        "name": "ICICI Bank Limited",
-        "exchange": "NSE",
-        "market": "IN",
-        "quote_currency": "INR",
-        "asset_type": "equity",
-        "base_price": Decimal("1242.15"),
-        "change_24h": Decimal("1.80"),
-        "high_24h": Decimal("1254.00"),
-        "low_24h": Decimal("1228.00"),
-        "volume_24h": Decimal("7540000.0"),
-    },
-    {
-        "symbol": "ITC",
-        "name": "ITC Limited",
-        "exchange": "NSE",
-        "market": "IN",
-        "quote_currency": "INR",
-        "asset_type": "equity",
-        "base_price": Decimal("492.30"),
-        "change_24h": Decimal("-0.30"),
-        "high_24h": Decimal("496.80"),
-        "low_24h": Decimal("489.20"),
-        "volume_24h": Decimal("12450000.0"),
-    },
-]
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from market_data import load_crypto_universe, load_universe  # noqa: E402
+
+
+def _build_demo_assets() -> list[dict]:
+    assets = []
+    for item in load_universe():
+        base = item.demo_base_price
+        assets.append(
+            {
+                "symbol": item.symbol,
+                "name": item.name,
+                "exchange": item.exchange,
+                "market": "IN",
+                "quote_currency": item.currency,
+                "asset_type": item.instrument_type.lower(),
+                "base_price": base,
+                "change_24h": Decimal("0.00"),
+                "high_24h": (base * Decimal("1.012")).quantize(Decimal("0.05")),
+                "low_24h": (base * Decimal("0.988")).quantize(Decimal("0.05")),
+                "volume_24h": Decimal("3500000.0"),
+            }
+        )
+    return assets
+
+
+def _build_crypto_assets() -> list[dict]:
+    assets = []
+    fx = Decimal(str(settings.DEFAULT_USD_INR_RATE))
+    for item in load_crypto_universe():
+        base = (item.demo_base_price * fx).quantize(Decimal("0.0001"))
+        assets.append(
+            {
+                "symbol": item.symbol,
+                "name": item.name,
+                "exchange": item.exchange,
+                "market": "crypto",
+                "quote_currency": "INR",
+                "asset_type": "crypto",
+                "base_price": base,
+                "change_24h": Decimal("0.00"),
+                "high_24h": (base * Decimal("1.015")).quantize(Decimal("0.0001")),
+                "low_24h": (base * Decimal("0.985")).quantize(Decimal("0.0001")),
+                "volume_24h": Decimal("125000.0"),
+            }
+        )
+    return assets
+
+
+DEMO_ASSETS = _build_demo_assets()
+CRYPTO_ASSETS = _build_crypto_assets()
+
+
+def ensure_crypto_assets_seeded(db: Session) -> dict[str, Asset]:
+    """Ensure all crypto universe pairs exist as INR-settled Asset rows in DB; returns symbol -> Asset."""
+    now = datetime.now(timezone.utc)
+    result: dict[str, Asset] = {}
+    for item in CRYPTO_ASSETS:
+        existing = db.query(Asset).filter(
+            Asset.symbol == item["symbol"],
+            Asset.exchange == item["exchange"],
+        ).first()
+        if existing:
+            if existing.quote_currency != "INR":
+                existing.quote_currency = "INR"
+                existing.current_price = item["base_price"]
+                existing.last_updated_at = now
+            result[item["symbol"]] = existing
+            continue
+        asset = Asset(
+            symbol=item["symbol"],
+            name=item["name"],
+            exchange=item["exchange"],
+            market=item["market"],
+            quote_currency=item["quote_currency"],
+            asset_type=item["asset_type"],
+            current_price=item["base_price"],
+            change_24h=item["change_24h"],
+            high_24h=item["high_24h"],
+            low_24h=item["low_24h"],
+            volume_24h=item["volume_24h"],
+            data_status="demo",
+            is_enabled=True,
+            last_updated_at=now,
+        )
+        db.add(asset)
+        db.flush()
+        spread = (item["base_price"] * Decimal("0.0005")).quantize(Decimal("0.0001"))
+        db.add(
+            Quote(
+                asset_id=asset.id,
+                price=item["base_price"],
+                bid=item["base_price"] - spread,
+                ask=item["base_price"] + spread,
+                source="demo_seed",
+                data_status="demo",
+                observed_at=now,
+                received_at=now,
+            )
+        )
+        result[item["symbol"]] = asset
+    return result
 
 def seed_demo_market_data(db: Session):
     now = datetime.now(timezone.utc)
@@ -96,9 +124,10 @@ def seed_demo_market_data(db: Session):
         ).first()
         
         if existing:
-            # Update price and timestamp
-            existing.current_price = item["base_price"]
-            existing.last_updated_at = now
+            # Preserve live/historical synced quotes; only refresh demo fallback timestamps
+            if existing.data_status == "demo":
+                existing.current_price = item["base_price"]
+                existing.last_updated_at = now
             asset = existing
         else:
             asset = Asset(
@@ -176,6 +205,7 @@ def seed_demo_market_data(db: Session):
             )
             db.add_all(bars)
 
+    ensure_crypto_assets_seeded(db)
     db.commit()
 
 if __name__ == "__main__":

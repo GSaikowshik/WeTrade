@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { JournalEntry, Asset } from '../types';
+import { JournalEntry, Asset, User } from '../types';
 import { api } from '../api/client';
 import { fmtMoney } from '../utils/format';
 
 interface TradeJournalPageProps {
   assets: Asset[];
+  user?: User | null;
 }
 
-export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets }) => {
+export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets, user }) => {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
 
@@ -23,16 +25,31 @@ export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets }) =>
   const [lessonLearned, setLessonLearned] = useState('');
 
   useEffect(() => {
+    if (assets.length > 0 && !assets.some((a) => a.id === assetId)) {
+      setAssetId(assets[0].id);
+    }
+  }, [assets, assetId]);
+
+  useEffect(() => {
     loadJournal();
-  }, []);
+  }, [user]);
 
   const loadJournal = async () => {
+    if (!user && !api.getToken()) {
+      setEntries([]);
+      setError('Sign in to view and record your trade journal reflections.');
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
+    setError(null);
     try {
       const res = await api.getJournal();
       setEntries(res);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load journal', err);
+      setError(err?.message || 'Failed to load trade journal entries.');
     } finally {
       setLoading(false);
     }
@@ -74,6 +91,7 @@ export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets }) =>
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     try {
       if (editingEntry) {
         const updated = await api.updateJournal(editingEntry.id, {
@@ -98,8 +116,9 @@ export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets }) =>
         setEntries([created, ...entries]);
       }
       setShowModal(false);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to save journal entry', err);
+      setError(err?.message || 'Failed to save journal entry. Please ensure you are signed in.');
     }
   };
 
@@ -136,6 +155,11 @@ export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets }) =>
       </div>
 
       {/* Main Entries Grid */}
+      {error && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+          {error}
+        </div>
+      )}
       {loading ? (
         <div className="py-20 text-center text-slate-500 text-xs flex flex-col items-center justify-center">
           <div className="w-8 h-8 rounded-full border-2 border-emerald-200 border-t-emerald-600 animate-spin mb-3"></div>
@@ -216,7 +240,7 @@ export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets }) =>
 
                   {/* Strategy Targets Strip */}
                   {(entry.planned_entry || entry.planned_stop || entry.planned_target) && (
-                    <div className="mt-4 grid grid-cols-3 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs font-mono">
+                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs font-mono">
                       <div>
                         <span className="text-[10px] uppercase text-slate-500 block">Entry</span>
                         <span className="font-semibold text-slate-900">
@@ -289,13 +313,13 @@ export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets }) =>
       {/* Create / Edit Journal Modal */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/40 backdrop-blur-sm animate-in fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowModal(false);
           }}
         >
-          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col text-slate-900">
-            <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+          <div className="relative w-full max-w-lg max-h-[92vh] bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col text-slate-900">
+            <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-slate-900 tracking-tight">
                   {editingEntry ? 'Edit Trade Journal Note' : 'New Trade Journal Entry'}
@@ -313,7 +337,7 @@ export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets }) =>
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4 text-xs overflow-y-auto max-h-[80vh]">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 flex flex-col gap-4 text-xs overflow-y-auto max-h-[80vh]">
               {!editingEntry && (
                 <div>
                   <label className="text-[11px] font-mono uppercase tracking-wider text-slate-500 font-semibold block mb-1.5">
@@ -347,7 +371,7 @@ export const TradeJournalPage: React.FC<TradeJournalPageProps> = ({ assets }) =>
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold block mb-1">
                     Entry (₹)

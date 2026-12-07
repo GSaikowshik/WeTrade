@@ -69,8 +69,25 @@ class BarOut(BaseModel):
     close: float
     volume: float
     timestamp: datetime
+    source: Optional[str] = None
+    data_status: Optional[str] = None
+    exchange: Optional[str] = None
+    is_closed: Optional[bool] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+class MarketStatusOut(BaseModel):
+    exchange: str
+    market: str = "equity"
+    is_open: bool
+    session: str
+    as_of: datetime
+    next_open: Optional[datetime] = None
+    message: str
+    source: str
+    data_status: str
+    observed_at: datetime
+    received_at: datetime
 
 # Crypto Market Data (Binance Public Spot)
 class CryptoTickerOut(BaseModel):
@@ -82,6 +99,35 @@ class CryptoTickerOut(BaseModel):
         ...,
         description="UTC timestamp when this price was fetched by our server (not an exchange trade event timestamp)."
     )
+
+class CryptoPairQuoteOut(BaseModel):
+    asset_id: Optional[int] = None
+    symbol: str
+    name: str
+    base_asset: str
+    quote_currency: str
+    exchange: str
+    market: str = "crypto"
+    price: float
+    price_inr: float
+    bid: Optional[float] = None
+    ask: Optional[float] = None
+    bid_inr: Optional[float] = None
+    ask_inr: Optional[float] = None
+    previous_close: Optional[float] = None
+    change: Optional[float] = None
+    change_percent: Optional[float] = None
+    high: Optional[float] = None
+    low: Optional[float] = None
+    high_inr: Optional[float] = None
+    low_inr: Optional[float] = None
+    volume: Optional[float] = None
+    fx_rate_inr: float
+    fx_source: str = "yahoo_fx_inr"
+    source: str
+    data_status: str
+    observed_at: datetime
+    received_at: datetime
 
 class WatchlistAdd(BaseModel):
     asset_id: int
@@ -122,6 +168,8 @@ class OrderOut(BaseModel):
     asset_id: int
     asset_symbol: Optional[str] = None
     asset_name: Optional[str] = None
+    asset_market: Optional[str] = None
+    quote_currency: Optional[str] = None
     side: OrderSide
     order_type: OrderType
     quantity: float
@@ -168,6 +216,8 @@ class PositionOut(BaseModel):
     symbol: str
     name: str
     exchange: str
+    market: str = "IN"
+    quote_currency: str = "INR"
     quantity: float
     average_cost: float
     cost_basis: float
@@ -188,6 +238,10 @@ class PortfolioSummaryOut(BaseModel):
     currency: str = "INR"
     positions: List[PositionOut]
     allocations: List[dict]
+    can_reset: bool = True
+    last_reset_at: Optional[datetime] = None
+    next_reset_at: Optional[datetime] = None
+    reset_cooldown_days: int = 7
 
 # Trade Journal
 class JournalCreate(BaseModel):

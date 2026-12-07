@@ -78,7 +78,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </h2>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 {isRegister
-                  ? 'Receive ₹1,00,000.00 virtual capital instantly'
+                  ? 'Receive ₹10,00,000.00 virtual capital for NSE & Crypto'
                   : 'Access your simulated positions, ledger & journal'}
               </p>
             </div>
@@ -208,7 +208,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {loading
                 ? 'Authenticating...'
                 : isRegister
-                ? 'Create Account & Credit ₹1,00,000'
+                ? 'Create Account & Credit ₹10,00,000'
                 : 'Sign In to Workspace'}
             </span>
           </button>
@@ -224,7 +224,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             >
               {isRegister
                 ? 'Already have an account? Sign in here'
-                : "New here? Open a virtual demo account with ₹1,00,000"}
+                : "New here? Open a virtual demo account with ₹10,00,000"}
             </button>
           </div>
         </form>
