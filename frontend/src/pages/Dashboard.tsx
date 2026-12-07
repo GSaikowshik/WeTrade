@@ -71,12 +71,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="flex flex-col w-full pb-16 space-y-6 animate-in fade-in duration-150">
-      {/* Top Banner / Robinhood-Style Hero Balance Strip */}
+      {/* Top Banner / Hero Balance Strip */}
       <section className="bg-white rounded-[28px] border border-slate-200/90 p-5 sm:p-8 relative overflow-hidden shadow-sm">
-        {/* Ambient Glow */}
-        <div className="absolute top-0 right-1/4 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-0 right-0 w-64 h-64 bg-teal-500/5 rounded-full blur-3xl pointer-events-none"></div>
-
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="flex flex-col space-y-2">
             <div className="flex items-center gap-2">

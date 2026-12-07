@@ -70,7 +70,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* Modal Top Header */}
         <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-400 text-slate-950 font-black text-xl flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-[#06825F] dark:bg-[#0A8762] text-white font-black text-xl flex items-center justify-center shadow-xs">
               W
             </div>
             <div>
@@ -119,7 +119,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               }}
               className={`py-2 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${
                 isRegister
-                  ? 'bg-emerald-500 text-slate-950 shadow-xs'
+                  ? 'bg-[#06825F] dark:bg-[#0A8762] text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-900'
               }`}
             >
@@ -200,7 +200,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-md shadow-emerald-500/20 active:scale-98 disabled:opacity-50 mt-1 flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-full bg-[#06825F] hover:bg-[#056D4F] dark:bg-[#0A8762] dark:hover:bg-[#0C9A70] dark:border dark:border-emerald-300/20 text-white font-bold text-xs transition-all shadow-sm active:scale-98 disabled:opacity-50 mt-1 flex items-center justify-center gap-2"
           >
             <span className="material-symbols-outlined text-[18px]">
               {loading ? 'sync' : isRegister ? 'check_circle' : 'login'}
