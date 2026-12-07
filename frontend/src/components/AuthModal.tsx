@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 
 interface AuthModalProps {
@@ -123,7 +124,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">bolt</span>
-              <span>Open Demo</span>
+              <span>Sign Up</span>
             </button>
           </div>
         </div>
@@ -213,7 +214,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </span>
           </button>
 
-          <div className="text-center pt-2 border-t border-slate-100">
+          <div className="text-center pt-2 border-t border-slate-100 space-y-2">
             <button
               type="button"
               onClick={() => {
@@ -226,6 +227,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 ? 'Already have an account? Sign in here'
                 : "New here? Open a virtual demo account with ₹10,00,000"}
             </button>
+            <p className="text-[11px] text-slate-400">
+              Educational practice simulator. Read our{' '}
+              <Link to="/privacy" onClick={onClose} className="text-emerald-600 hover:underline font-medium">
+                Privacy Policy
+              </Link>{' '}
+              and{' '}
+              <Link to="/terms" onClick={onClose} className="text-emerald-600 hover:underline font-medium">
+                Terms &amp; Conditions
+              </Link>
+              .
+            </p>
           </div>
         </form>
       </div>
