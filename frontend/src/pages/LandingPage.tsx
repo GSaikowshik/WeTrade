@@ -1,8 +1,19 @@
-
-import React from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  ChevronDown,
+  Minus,
+  Plus,
+  SlidersHorizontal,
+  TrendingUp,
+} from 'lucide-react';
 import { DeveloperCredits } from '../components/DeveloperCredits';
 import type { User } from '../types';
+import { MarketMegaMenu, type MarketMenuKey } from '../components/MarketMegaMenu';
 
 interface LandingPageProps {
   user?: User | null;
@@ -11,139 +22,391 @@ interface LandingPageProps {
   onOpenAuth?: (mode?: 'login' | 'register') => void;
 }
 
+type NavSectionId = 'markets' | 'how-it-works' | 'why-wetrade';
+type HeroTimeframe = '1W' | '1M' | '6M' | 'ALL';
+
+const navLinks: ReadonlyArray<{ id: NavSectionId; label: string }> = [
+  { id: 'markets', label: 'Markets' },
+  { id: 'how-it-works', label: 'How it works' },
+  { id: 'why-wetrade', label: 'Why WeTrade' },
+];
+
+const heroViews: Record<
+  HeroTimeframe,
+  {
+    balance: string;
+    delta: string;
+    linePath: string;
+    areaPath: string;
+    endY: number;
+    milestones: ReadonlyArray<{ label: string; x: number; y: number; note: string }>;
+  }
+> = {
+  '1W': {
+    balance: '₹10,08,400',
+    delta: '+₹8,400 (+0.84%)',
+    linePath:
+      'M0 118 C48 114, 88 104, 146 98 C204 92, 242 100, 294 84 C346 68, 396 64, 440 52',
+    areaPath:
+      'M0 118 C48 114, 88 104, 146 98 C204 92, 242 100, 294 84 C346 68, 396 64, 440 52 L440 150 L0 150 Z',
+    endY: 52,
+    milestones: [
+      { label: 'Start', x: 14, y: 117, note: 'Opened ₹10,00,000 virtual wallet' },
+      { label: 'Learn', x: 146, y: 98, note: 'Placed first limit order on NSE' },
+      { label: 'Practise', x: 294, y: 84, note: 'Sized risk to 3% per position' },
+      { label: 'Improve', x: 426, y: 55, note: 'Reviewed entry notes in journal' },
+    ],
+  },
+  '1M': {
+    balance: '₹10,24,850',
+    delta: '+₹24,850 (+2.49%)',
+    linePath:
+      'M0 114 C46 110, 96 122, 146 92 C198 62, 244 86, 294 64 C344 42, 394 52, 440 28',
+    areaPath:
+      'M0 114 C46 110, 96 122, 146 92 C198 62, 244 86, 294 64 C344 42, 394 52, 440 28 L440 150 L0 150 Z',
+    endY: 28,
+    milestones: [
+      { label: 'Start', x: 14, y: 113, note: 'Baseline ₹10,00,000 paper balance' },
+      { label: 'Learn', x: 146, y: 92, note: 'Practised stop-loss placement' },
+      { label: 'Practise', x: 294, y: 64, note: 'Balanced cash & equity allocation' },
+      { label: 'Improve', x: 426, y: 31, note: 'Steady compounding in practice' },
+    ],
+  },
+  '6M': {
+    balance: '₹10,68,200',
+    delta: '+₹68,200 (+6.82%)',
+    linePath:
+      'M0 124 C50 112, 92 94, 146 86 C198 78, 242 94, 294 58 C346 28, 392 38, 440 20',
+    areaPath:
+      'M0 124 C50 112, 92 94, 146 86 C198 78, 242 94, 294 58 C346 28, 392 38, 440 20 L440 150 L0 150 Z',
+    endY: 20,
+    milestones: [
+      { label: 'Start', x: 14, y: 121, note: 'Started with zero real risk' },
+      { label: 'Learn', x: 146, y: 86, note: 'Explored NSE + Crypto pairs' },
+      { label: 'Practise', x: 294, y: 58, note: 'Held winners with patience' },
+      { label: 'Improve', x: 426, y: 23, note: 'Consistent journal review habit' },
+    ],
+  },
+  ALL: {
+    balance: '₹11,42,500',
+    delta: '+₹1,42,500 (+14.25%)',
+    linePath:
+      'M0 128 C48 118, 96 106, 146 88 C196 70, 244 76, 294 50 C346 26, 392 30, 440 14',
+    areaPath:
+      'M0 128 C48 118, 96 106, 146 88 C196 70, 244 76, 294 50 C346 26, 392 30, 440 14 L440 150 L0 150 Z',
+    endY: 14,
+    milestones: [
+      { label: 'Start', x: 14, y: 125, note: 'Day 1 virtual account setup' },
+      { label: 'Learn', x: 146, y: 88, note: 'Tested market & limit entries' },
+      { label: 'Practise', x: 294, y: 50, note: 'Refined sizing across markets' },
+      { label: 'Improve', x: 426, y: 17, note: 'Built repeatable trading rules' },
+    ],
+  },
+};
+
 const markets = [
   {
+    key: 'indian' as const,
     number: '01',
     name: 'Indian Stocks',
     subtitle: 'START CLOSE TO HOME',
     description:
-      'Explore Indian companies, understand market movements, and practise your trading strategies with virtual money.',
+      'Follow NSE companies you already know, see how prices move on earnings, and practise with virtual rupees.',
     tags: ['NSE', 'BSE', 'NIFTY 50'],
     symbol: '₹',
-    color: 'emerald',
+    accent: 'emerald',
     examples: [
-      { name: 'RELIANCE', price: '₹1,250.00', change: '+1.82%', up: true },
-      { name: 'TCS', price: '₹3,420.00', change: '+0.94%', up: true },
-      { name: 'INFY', price: '₹1,480.00', change: '-0.36%', up: false },
+      { name: 'RELIANCE', code: 'RE', exchange: 'NSE', price: '₹1,250.00', change: '+1.82%', up: true },
+      { name: 'TCS', code: 'TC', exchange: 'NSE', price: '₹3,420.00', change: '+0.94%', up: true },
+      { name: 'INFY', code: 'IN', exchange: 'NSE', price: '₹1,480.00', change: '-0.36%', up: false },
     ],
   },
   {
+    key: 'us' as const,
     number: '02',
     name: 'US Stocks',
     subtitle: 'THINK BEYOND BORDERS',
     description:
-      'Discover global companies, explore price movements, and learn how international markets work.',
+      'Explore global technology and consumer leaders to understand how international market cycles behave.',
     tags: ['NASDAQ', 'NYSE', 'GLOBAL'],
     symbol: '$',
-    color: 'blue',
+    accent: 'sky',
     examples: [
-      { name: 'AAPL', price: '$225.00', change: '+1.24%', up: true },
-      { name: 'NVDA', price: '$142.00', change: '+2.18%', up: true },
-      { name: 'TSLA', price: '$330.00', change: '-0.71%', up: false },
+      { name: 'AAPL', code: 'AA', exchange: 'NASDAQ', price: '$225.00', change: '+1.24%', up: true },
+      { name: 'NVDA', code: 'NV', exchange: 'NASDAQ', price: '$142.00', change: '+2.18%', up: true },
+      { name: 'TSLA', code: 'TS', exchange: 'NASDAQ', price: '$330.00', change: '-0.71%', up: false },
     ],
   },
   {
+    key: 'crypto' as const,
     number: '03',
     name: 'Crypto',
     subtitle: 'EXPLORE DIGITAL ASSETS',
     description:
-      'Get familiar with crypto price movements and practise your strategy without putting real money at risk.',
-    tags: ['BTC', 'ETH', 'DIGITAL ASSETS'],
+      'Observe 24/7 spot swings and practise position sizing calmly without putting real savings at risk.',
+    tags: ['BTC', 'ETH', 'SPOT'],
     symbol: '₿',
-    color: 'violet',
+    accent: 'violet',
     examples: [
-      { name: 'BTC', price: '$67,200', change: '+2.42%', up: true },
-      { name: 'ETH', price: '$2,540', change: '+1.16%', up: true },
-      { name: 'SOL', price: '$148.00', change: '-0.82%', up: false },
+      { name: 'BTC', code: 'BT', exchange: 'SPOT', price: '$67,200', change: '+2.42%', up: true },
+      { name: 'ETH', code: 'ET', exchange: 'SPOT', price: '$2,540', change: '+1.16%', up: true },
+      { name: 'SOL', code: 'SO', exchange: 'SPOT', price: '$148.00', change: '-0.82%', up: false },
     ],
   },
-];
+] as const;
 
-const benefits = [
+const practiceStages = [
   {
-    number: '01',
-    icon: '◈',
-    title: 'Start with virtual money',
+    id: 'order',
+    tabLabel: 'Place Order',
+    stepLabel: '01 · Test your plan',
+    title: 'Place a Market or Limit order before risking real savings',
     description:
-      'Get a virtual starting balance and learn how buying and selling work without depositing real cash.',
+      'Pick a stock or crypto pair, adjust share quantity, and inspect simulated brokerage and cash impact up front.',
+    icon: SlidersHorizontal,
   },
   {
-    number: '02',
-    icon: '↗',
-    title: 'Make your own moves',
+    id: 'portfolio',
+    tabLabel: 'Track P&L',
+    stepLabel: '02 · Watch it play out',
+    title: 'See how entries, exits, and position size move your portfolio',
     description:
-      'Practise entries, exits and portfolio decisions in a simulated trading environment.',
+      'Hold through calm days and red days with your ₹10,00,000 virtual balance. Learn how sizing affects emotion.',
+    icon: TrendingUp,
   },
   {
-    number: '03',
-    icon: '◎',
-    title: 'Learn from every trade',
+    id: 'journal',
+    tabLabel: 'Journal Trade',
+    stepLabel: '03 · Keep what works',
+    title: 'Note why you entered so every trade teaches you something',
     description:
-      'Review your portfolio, track your performance and build better trading habits over time.',
+      'Record your setup and mindset in the Trade Journal. Over time you spot patterns and replace impulse with discipline.',
+    icon: BookOpen,
   },
-];
+] as const;
 
-const Sparkline: React.FC<{ down?: boolean }> = ({ down }) => (
-  <svg
-    viewBox="0 0 100 34"
-    className="h-9 w-24"
-    fill="none"
-    aria-hidden="true"
-  >
-    <path
-      d={
-        down
-          ? 'M2 8 L13 12 L23 7 L34 18 L45 14 L56 23 L68 18 L79 28 L98 25'
-          : 'M2 28 L13 22 L23 25 L34 12 L45 17 L56 8 L68 14 L79 5 L98 8'
-      }
-      stroke={down ? '#F97373' : '#08B58A'}
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+const sampleHoldings = [
+  {
+    symbol: 'RELIANCE',
+    shares: 10,
+    avgPrice: '₹1,250.00',
+    ltp: '₹1,312.00',
+    pnl: '+₹620.00',
+    pct: '+4.96%',
+    allocation: '27%',
+  },
+  {
+    symbol: 'TCS',
+    shares: 10,
+    avgPrice: '₹3,420.00',
+    ltp: '₹3,502.00',
+    pnl: '+₹820.00',
+    pct: '+2.40%',
+    allocation: '73%',
+  },
+] as const;
 
-const LandingPage: React.FC<LandingPageProps> = ({ user, theme = 'light', onToggleTheme, onOpenAuth }) => {
+const Sparkline: React.FC<{ down?: boolean }> = ({ down }) => {
+  const gradId = useId();
+  const strokeColor = down ? '#D95353' : '#06825F';
+  const linePath = down
+    ? 'M2 7 C14 11, 20 6, 32 16 C42 22, 50 13, 64 21 C74 26, 86 22, 98 27'
+    : 'M2 27 C14 22, 22 25, 34 15 C44 8, 52 17, 66 10 C76 5, 88 9, 98 5';
+  const areaPath = `${linePath} L98 34 L2 34 Z`;
+
   return (
-    <div className="min-h-screen overflow-hidden bg-white dark:bg-dark-bg text-slate-900 dark:text-slate-100 transition-colors duration-200">
-      {/* Navigation */}
-      <header className="sticky top-0 z-50 border-b border-slate-100 dark:border-white/10 bg-white/95 dark:bg-dark-surface/95 backdrop-blur-xl">
-        <nav className="mx-auto flex h-[72px] sm:h-[76px] max-w-7xl items-center justify-between px-3 sm:px-8 gap-2">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400 text-xl font-black text-slate-950 shadow-sm">
+    <svg
+      viewBox="0 0 100 34"
+      className="h-9 w-24 shrink-0"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={strokeColor} stopOpacity="0.22" />
+          <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill={`url(#${gradId})`} />
+      <path
+        d={linePath}
+        stroke={strokeColor}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="98" cy={down ? 27 : 5} r="2.4" fill={strokeColor} />
+    </svg>
+  );
+};
+
+const LandingPage: React.FC<LandingPageProps> = ({
+  user,
+  theme = 'light',
+  onToggleTheme,
+  onOpenAuth,
+}) => {
+  const [heroTimeframe, setHeroTimeframe] = useState<HeroTimeframe>('1M');
+  const [activeMilestone, setActiveMilestone] = useState<number>(3);
+  const [activeMegaMenu, setActiveMegaMenu] = useState<MarketMenuKey | null>(null);
+  const [activeStageIndex, setActiveStageIndex] = useState<number>(0);
+  const [orderSide, setOrderSide] = useState<'BUY' | 'SELL'>('BUY');
+  const [orderType, setOrderType] = useState<'Market' | 'Limit'>('Limit');
+  const [orderQty, setOrderQty] = useState<number>(10);
+  const [selectedHoldingIndex, setSelectedHoldingIndex] = useState<number>(0);
+  const [journalChecks, setJournalChecks] = useState<Record<string, boolean>>({
+    pullback: true,
+    sizing: true,
+    stop: false,
+  });
+  const [activeNav, setActiveNav] = useState<NavSectionId | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const marketsContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const heroView = heroViews[heroTimeframe];
+  const currentMilestone = heroView.milestones[activeMilestone] ?? heroView.milestones[3];
+  const activeStage = practiceStages[activeStageIndex];
+
+  const unitPrice = 1250;
+  const orderValue = orderQty * unitPrice;
+  const simFee = Number((orderValue * 0.0003).toFixed(2));
+  const remainingVirtualCash = Math.max(0, 1000000 - orderValue - simFee);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 14);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+
+    const sectionIds: NavSectionId[] = ['markets', 'why-wetrade', 'how-it-works'];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length > 0) {
+          setActiveNav(visible[0].target.id as NavSectionId);
+        }
+      },
+      { rootMargin: '-28% 0px -48% 0px', threshold: [0.1, 0.35] }
+    );
+
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!activeMegaMenu) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActiveMegaMenu(null);
+      }
+    };
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        marketsContainerRef.current &&
+        !marketsContainerRef.current.contains(event.target as Node)
+      ) {
+        setActiveMegaMenu(null);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [activeMegaMenu]);
+
+  const toggleMarketMenu = (key: MarketMenuKey) => {
+    setActiveMegaMenu((prev) => (prev === key ? null : key));
+  };
+
+  const formatInr = (value: number) =>
+    new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[#E7ECF2] dark:bg-[#0D131F] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+      {/* Continuous atmospheric backdrop — no horizontal edges or section blocks */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-36 left-1/2 h-[540px] w-[1120px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(6,130,95,0.075),transparent_68%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.09),transparent_68%)]" />
+        <div className="absolute top-[38%] -left-36 h-[480px] w-[720px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(14,116,144,0.045),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.05),transparent_70%)]" />
+        <div className="absolute bottom-16 left-1/2 h-[440px] w-[960px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(6,130,95,0.065),transparent_68%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.07),transparent_68%)]" />
+      </div>
+
+      {/* Sticky Header with subtle 3D hover lift & animated underline */}
+      <header
+        className={`sticky top-0 z-50 transition-all duration-300 ${
+          isScrolled
+            ? 'bg-[#E7ECF2]/90 dark:bg-[#0D131F]/90 backdrop-blur-lg shadow-[0_10px_30px_-14px_rgba(15,23,42,0.10)] dark:shadow-[0_10px_30px_-14px_rgba(0,0,0,0.45)]'
+            : 'bg-[#E7ECF2]/75 dark:bg-[#0D131F]/75 backdrop-blur-md'
+        }`}
+      >
+        <nav
+          aria-label="Primary navigation"
+          className="mx-auto flex h-[70px] sm:h-[74px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-8"
+        >
+          <Link
+            to="/"
+            onClick={() => setActiveNav(null)}
+            className="wt-nav-pill group flex items-center gap-2.5 rounded-2xl px-1.5 py-1"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#06825F] dark:bg-emerald-500 text-xl font-black text-[#F8FAFC] dark:text-slate-950 shadow-sm transition-transform duration-300 group-hover:rotate-[-3deg]">
               W
             </span>
             <span>
-              <span className="block text-xl font-extrabold tracking-tight">
+              <span className="block text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
                 WeTrade
               </span>
-              <span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-emerald-600">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#056D4F] dark:text-emerald-400">
                 Learn by doing
               </span>
             </span>
           </Link>
 
-          <div className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-            <a href="#markets" className="transition hover:text-emerald-600">
-              Markets
-            </a>
-            <a href="#how-it-works" className="transition hover:text-emerald-600">
-              How it works
-            </a>
-            <a href="#why-wetrade" className="transition hover:text-emerald-600">
-              Why WeTrade
-            </a>
+          <div className="hidden items-center gap-2 md:flex">
+            {navLinks.map((item) => {
+              const isActive = activeNav === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  data-active={isActive ? 'true' : 'false'}
+                  onClick={() => setActiveNav(item.id)}
+                  className={`wt-nav-link rounded-full px-4 py-2 text-sm font-medium ${
+                    isActive
+                      ? 'bg-[#DCE3EC]/85 dark:bg-[#192336]/90 text-[#056D4F] dark:text-emerald-300 font-semibold'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-[#DCE3EC]/70 dark:hover:bg-[#182234]/80 hover:text-[#06825F] dark:hover:text-emerald-300'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <span className="wt-nav-underline" aria-hidden="true" />
+                </a>
+              );
+            })}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             {onToggleTheme && (
               <button
                 type="button"
                 onClick={onToggleTheme}
                 data-testid="landing-theme-toggle"
                 aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-dark-card px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 transition hover:bg-slate-100 dark:hover:bg-dark-cardHover"
+                className="wt-nav-pill inline-flex items-center gap-1.5 rounded-full bg-[#DCE2EA] dark:bg-[#192336] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#D2D9E3] dark:hover:bg-[#223049]"
               >
                 <span className="material-symbols-outlined text-[16px]">
                   {theme === 'dark' ? 'light_mode' : 'dark_mode'}
@@ -151,17 +414,18 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, theme = 'light', onTogg
                 <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
               </button>
             )}
+
             {user ? (
               <>
-                <span className="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 sm:inline-flex">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="hidden items-center gap-2 rounded-full bg-[#DCE2EA] dark:bg-[#192336] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 sm:inline-flex">
+                  <span className="h-2 w-2 rounded-full bg-[#06825F] dark:bg-emerald-400" />
                   {user.email}
                 </span>
                 <Link
                   to="/dashboard"
-                  className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-emerald-500 px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-400 whitespace-nowrap"
+                  className="wt-nav-pill inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#06825F] dark:bg-emerald-500 px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400 whitespace-nowrap"
                 >
-                  Dashboard <span aria-hidden="true">→</span>
+                  Dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </>
             ) : (
@@ -169,14 +433,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, theme = 'light', onTogg
                 <button
                   type="button"
                   onClick={() => onOpenAuth?.('login')}
-                  className="rounded-full px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-slate-700 transition hover:bg-slate-100 whitespace-nowrap"
+                  className="wt-nav-link rounded-full px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#DCE2EA] dark:hover:bg-[#192336] whitespace-nowrap"
                 >
                   Sign In
+                  <span className="wt-nav-underline" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenAuth?.('register')}
-                  className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-emerald-500 px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:-translate-y-0.5 hover:bg-emerald-400 whitespace-nowrap"
+                  className="wt-nav-pill inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#06825F] dark:bg-emerald-500 px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400 whitespace-nowrap"
                 >
                   Sign Up <span aria-hidden="true">↗</span>
                 </button>
@@ -186,440 +451,973 @@ const LandingPage: React.FC<LandingPageProps> = ({ user, theme = 'light', onTogg
         </nav>
       </header>
 
-      <main>
-        {/* Hero */}
-        <section className="relative">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(16,185,129,0.10),transparent_55%)]" />
-
-          <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-16 sm:px-8 sm:pb-28 sm:pt-24 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 lg:py-24">
-            <div className="max-w-2xl">
-              <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+      <main className="relative z-10">
+        {/* 1. Hero — tight, balanced, and interactive above the fold */}
+        <section className="mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-8 sm:pb-12 sm:pt-12 lg:pb-14 lg:pt-12">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
+            <div className="wt-animate-fade-up max-w-2xl">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#D8E5E1] dark:bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold tracking-wide text-[#065F46] dark:text-emerald-300">
+                <span className="h-2 w-2 rounded-full bg-[#06825F] dark:bg-emerald-400" />
                 YOUR FIRST STEP INTO THE MARKETS
               </div>
 
-              <h1 className="text-4xl font-semibold leading-[1.07] tracking-[-0.04em] sm:tracking-[-0.055em] text-slate-900 sm:text-6xl lg:text-[76px]">
+              <h1 className="text-4xl font-semibold leading-[1.06] tracking-[-0.035em] text-slate-900 dark:text-slate-100 sm:text-5xl lg:text-[62px]">
                 The market is your classroom.
-                <span className="mt-2 block text-emerald-500">
+                <span className="mt-1.5 block text-[#06825F] dark:text-emerald-400">
                   Your money stays yours.
                 </span>
               </h1>
 
-              <p className="mt-7 max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
                 Learn to trade Indian stocks first, explore US markets next,
-                and discover crypto — all in one place, with virtual money
-                instead of real financial risk.
+                and follow crypto — all in one calm workspace with ₹10,00,000
+                in virtual capital instead of real financial risk.
               </p>
 
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 {user ? (
                   <Link
                     to="/dashboard"
-                    className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-emerald-500 px-7 text-base font-bold text-slate-950 shadow-xl shadow-emerald-500/20 transition hover:-translate-y-1 hover:bg-emerald-400"
+                    className="wt-nav-pill group inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-full bg-[#06825F] dark:bg-emerald-500 px-7 text-base font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400"
                   >
-                    Go to Dashboard <span aria-hidden="true">→</span>
+                    Go to Dashboard
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
                   </Link>
                 ) : (
                   <button
                     type="button"
                     onClick={() => onOpenAuth?.('register')}
-                    className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-emerald-500 px-7 text-base font-bold text-slate-950 shadow-xl shadow-emerald-500/20 transition hover:-translate-y-1 hover:bg-emerald-400"
+                    className="wt-nav-pill group inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-full bg-[#06825F] dark:bg-emerald-500 px-7 text-base font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400"
                   >
-                    Start practising for free <span aria-hidden="true">→</span>
+                    Start practising for free
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
                   </button>
                 )}
                 <a
                   href="#markets"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full border border-slate-200 bg-white px-7 text-base font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  className="wt-nav-pill inline-flex min-h-[50px] items-center justify-center rounded-full bg-[#DCE2EA] dark:bg-[#192336] px-7 text-base font-semibold text-slate-800 dark:text-slate-200 hover:bg-[#D2D9E3] dark:hover:bg-[#223049]"
                 >
                   Explore the markets
                 </a>
               </div>
 
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-500">
+              <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-sm text-slate-600 dark:text-slate-400">
                 <span className="flex items-center gap-2">
-                  <span className="text-emerald-600">✓</span> Virtual money only
+                  <Check className="h-4 w-4 text-[#06825F] dark:text-emerald-400" aria-hidden="true" />
+                  Virtual money only
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="text-emerald-600">✓</span> Practise at your pace
+                  <Check className="h-4 w-4 text-[#06825F] dark:text-emerald-400" aria-hidden="true" />
+                  Practise at your pace
+                </span>
+                <span className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-[#06825F] dark:text-emerald-400" aria-hidden="true" />
+                  No bank link needed
                 </span>
               </div>
             </div>
 
-            {/* Portfolio preview */}
-            <div className="relative mx-auto w-full max-w-[540px]">
-              <div className="absolute -inset-5 rounded-[40px] bg-emerald-200/30 blur-3xl" />
-
-              <div className="relative overflow-hidden rounded-[28px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-200/70 sm:p-7">
-                <div className="flex items-center justify-between gap-3">
+            {/* Interactive Portfolio Preview */}
+            <div className="wt-animate-fade-up relative mx-auto w-full max-w-[540px]">
+              <div className="rounded-[28px] bg-[#EFF2F6] dark:bg-[#151E2E] p-6 shadow-[0_18px_46px_-20px_rgba(15,23,42,0.12)] dark:shadow-[0_18px_46px_-20px_rgba(0,0,0,0.5)] sm:p-7">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                      Your practice portfolio
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                      Practice portfolio
                     </p>
-                    <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                      ₹10,00,000
+                    <p className="mt-1.5 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100 sm:text-4xl">
+                      {heroView.balance}
                     </p>
-                    <p className="mt-2 text-sm text-slate-500">
-                      Example virtual starting balance
+                    <p className="mt-1 text-xs font-semibold tabular-nums text-[#06825F] dark:text-emerald-400">
+                      {heroView.delta} · <span className="font-normal text-slate-500 dark:text-slate-400">Sample view</span>
                     </p>
                   </div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-600">
-                    ↗
+
+                  {/* Interactive timeframe pills */}
+                  <div
+                    role="tablist"
+                    aria-label="Sample portfolio timeframe"
+                    className="inline-flex rounded-full bg-[#E1E6EE] dark:bg-[#1D283C] p-1"
+                  >
+                    {(['1W', '1M', '6M', 'ALL'] as const).map((tf) => (
+                      <button
+                        key={tf}
+                        type="button"
+                        role="tab"
+                        aria-selected={heroTimeframe === tf}
+                        onClick={() => setHeroTimeframe(tf)}
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-all duration-200 ${
+                          heroTimeframe === tf
+                            ? 'bg-[#EFF2F6] dark:bg-[#2A3852] text-slate-900 dark:text-slate-100 shadow-sm'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        {tf}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                <div className="mt-7 rounded-2xl bg-slate-50 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-700">
-                      Portfolio journey
-                    </span>
-                    <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-500">
-                      Sample view
+                {/* Interactive Journey Chart */}
+                <div className="mt-5 rounded-2xl bg-[#E4E9F1] dark:bg-[#1B2639] p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      {currentMilestone.label}: <span className="font-normal text-slate-600 dark:text-slate-300">{currentMilestone.note}</span>
                     </span>
                   </div>
 
                   <svg
                     viewBox="0 0 440 150"
-                    className="mt-5 w-full"
+                    className="mt-3 w-full"
                     fill="none"
                     role="img"
                     aria-label="Illustrative portfolio performance chart"
                   >
                     <defs>
-                      <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10B981" stopOpacity=".22" />
-                        <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+                      <linearGradient id="heroAreaFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#06825F" stopOpacity=".22" />
+                        <stop offset="100%" stopColor="#06825F" stopOpacity="0" />
                       </linearGradient>
                     </defs>
-                    {[25, 60, 95, 130].map((y) => (
-                      <line
-                        key={y}
-                        x1="0"
-                        y1={y}
-                        x2="440"
-                        y2={y}
-                        stroke="#E2E8F0"
-                        strokeDasharray="4 6"
-                      />
-                    ))}
+                    <path d={heroView.areaPath} fill="url(#heroAreaFill)" />
                     <path
-                      d="M0 112 C25 108 30 118 55 96 S90 108 115 81 S155 90 185 64 S225 82 250 57 S285 69 315 44 S355 61 380 30 S415 42 440 18 L440 150 L0 150 Z"
-                      fill="url(#areaFill)"
-                    />
-                    <path
-                      d="M0 112 C25 108 30 118 55 96 S90 108 115 81 S155 90 185 64 S225 82 250 57 S285 69 315 44 S355 61 380 30 S415 42 440 18"
-                      stroke="#10B981"
-                      strokeWidth="3.5"
+                      d={heroView.linePath}
+                      stroke="#06825F"
+                      strokeWidth="3"
                       strokeLinecap="round"
                     />
-                    <circle cx="440" cy="18" r="5" fill="#10B981" stroke="white" strokeWidth="3" />
+                    {heroView.milestones.map((m, idx) => {
+                      const isPointActive = idx === activeMilestone;
+                      return (
+                        <g
+                          key={m.label}
+                          onMouseEnter={() => setActiveMilestone(idx)}
+                          onClick={() => setActiveMilestone(idx)}
+                          className="cursor-pointer"
+                        >
+                          <circle cx={m.x} cy={m.y} r="14" fill="transparent" />
+                          <circle
+                            cx={m.x}
+                            cy={m.y}
+                            r={isPointActive ? 5.5 : 3.5}
+                            fill={isPointActive ? '#06825F' : '#8CA3A0'}
+                            className="stroke-[#EFF2F6] dark:stroke-[#1B2639]"
+                            strokeWidth="2.5"
+                          />
+                        </g>
+                      );
+                    })}
                   </svg>
 
-                  <div className="mt-2 flex justify-between text-[10px] font-medium text-slate-400">
-                    <span>START</span>
-                    <span>LEARN</span>
-                    <span>PRACTISE</span>
-                    <span>IMPROVE</span>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl border border-slate-100 p-4">
-                    <p className="text-xs text-slate-500">Virtual cash</p>
-                    <p className="mt-2 text-lg font-bold">₹10,00,000</p>
-                    <div className="mt-3 h-1.5 rounded-full bg-emerald-100">
-                      <div className="h-full w-full rounded-full bg-emerald-400" />
-                    </div>
-                  </div>
-                  <div className="rounded-2xl border border-slate-100 p-4">
-                    <p className="text-xs text-slate-500">Real money at risk</p>
-                    <p className="mt-2 text-lg font-bold text-emerald-600">₹0</p>
-                    <p className="mt-2 text-xs text-slate-400">Simulated trading</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="absolute -left-4 top-28 hidden rounded-2xl border border-slate-100 bg-white p-4 shadow-xl sm:block lg:-left-12">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 font-bold text-orange-600">
-                    ₹
-                  </span>
-                  <div>
-                    <p className="text-xs text-slate-500">Market focus</p>
-                    <p className="text-sm font-bold text-slate-800">India first</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="absolute -right-3 bottom-16 hidden rounded-2xl border border-slate-100 bg-white p-4 shadow-xl sm:block lg:-right-8">
-                <p className="text-xs font-medium text-slate-500">Learn by doing</p>
-                <p className="mt-1 text-sm font-bold text-slate-800">
-                  Every trade teaches
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Market strip */}
-        <section className="border-y border-slate-100 bg-slate-50/80">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 text-sm text-slate-500 sm:gap-x-12 sm:px-8">
-            <span className="font-semibold text-slate-700">One learning platform.</span>
-            <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Indian stocks</span>
-            <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-blue-500" /> US stocks</span>
-            <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-violet-500" /> Crypto</span>
-          </div>
-        </section>
-
-        {/* Markets */}
-        <section id="markets" className="scroll-mt-24 py-20 sm:py-28">
-          <div className="mx-auto max-w-7xl px-5 sm:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-600">
-                YOUR WORLD OF MARKETS
-              </p>
-              <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
-                Start local. Think global.
-              </h2>
-              <p className="mt-5 leading-7 text-slate-600">
-                Build your confidence one market at a time, with a virtual
-                portfolio designed for learning.
-              </p>
-            </div>
-
-            <div className="mt-14 grid gap-6 lg:grid-cols-3">
-              {markets.map((market) => (
-                <article
-                  key={market.number}
-                  className={`group relative overflow-hidden rounded-[26px] border p-6 transition duration-300 hover:-translate-y-1 hover:shadow-xl ${
-                    market.color === 'emerald'
-                      ? 'border-emerald-200 bg-emerald-50/60 hover:shadow-emerald-100'
-                      : market.color === 'blue'
-                      ? 'border-blue-100 bg-blue-50/50 hover:shadow-blue-100'
-                      : 'border-violet-100 bg-violet-50/50 hover:shadow-violet-100'
-                  }`}
-                >
-                  <div className="flex items-start justify-between">
-                    <span className="text-xs font-bold tracking-[0.15em] text-slate-500">
-                      {market.number} / {market.subtitle}
-                    </span>
-                    <span
-                      className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-2xl font-bold shadow-sm ${
-                        market.color === 'emerald'
-                          ? 'text-emerald-600'
-                          : market.color === 'blue'
-                          ? 'text-blue-600'
-                          : 'text-violet-600'
-                      }`}
-                    >
-                      {market.symbol}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-7 text-2xl font-bold tracking-tight text-slate-900">
-                    {market.name}
-                  </h3>
-                  <p className="mt-3 min-h-[84px] text-sm leading-6 text-slate-600">
-                    {market.description}
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {market.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-white/90 bg-white/80 px-3 py-1.5 text-[10px] font-bold tracking-wider text-slate-600"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="mt-6 overflow-hidden rounded-2xl border border-white bg-white/90 p-4">
-                    {market.examples.map((asset, index) => (
-                      <div
-                        key={asset.name}
-                        className={`flex items-center justify-between gap-2 py-3 ${
-                          index < market.examples.length - 1
-                            ? 'border-b border-slate-100'
-                            : ''
+                  {/* Interactive milestone pills */}
+                  <div className="mt-2 grid grid-cols-4 gap-1.5">
+                    {heroView.milestones.map((m, idx) => (
+                      <button
+                        key={m.label}
+                        type="button"
+                        onMouseEnter={() => setActiveMilestone(idx)}
+                        onClick={() => setActiveMilestone(idx)}
+                        className={`rounded-lg py-1 text-center text-[11px] font-semibold tracking-wide transition ${
+                          idx === activeMilestone
+                            ? 'bg-[#EFF2F6] dark:bg-[#25324B] text-[#056D4F] dark:text-emerald-300'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                       >
-                        <div>
-                          <p className="text-sm font-bold text-slate-800">
-                            {asset.name}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {asset.price}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Sparkline down={!asset.up} />
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-[#E4E9F1] dark:bg-[#1B2639] p-4">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Starting virtual cash</p>
+                    <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                      ₹10,00,000
+                    </p>
+                    <div className="mt-2.5 h-1.5 rounded-full bg-[#D0DCE0] dark:bg-emerald-500/20">
+                      <div className="h-full w-full rounded-full bg-[#06825F] dark:bg-emerald-400" />
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-[#E4E9F1] dark:bg-[#1B2639] p-4">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Real money at risk</p>
+                    <p className="mt-1 text-lg font-bold tabular-nums text-[#06825F] dark:text-emerald-400">
+                      ₹0
+                    </p>
+                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      100% simulated practice
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Compact inline market strip — flows directly into Markets without wasted space */}
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-2.5 text-sm text-slate-600 dark:text-slate-400 sm:mt-12 sm:gap-x-10">
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              One learning platform:
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#06825F] dark:bg-emerald-400" />
+              Indian stocks
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-sky-600 dark:bg-sky-400" />
+              US stocks
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-violet-600 dark:bg-violet-400" />
+              Crypto
+            </span>
+          </div>
+        </section>
+
+        {/* 2. Markets — existing 3-market presentation + connected Groww-inspired mega menus */}
+        <section id="markets" className="scroll-mt-24 mx-auto max-w-7xl px-4 py-12 sm:px-8 sm:py-16">
+          <div ref={marketsContainerRef}>
+            <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+              <div className="max-w-xl">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#056D4F] dark:text-emerald-400">
+                  YOUR WORLD OF MARKETS
+                </p>
+                <h2 className="mt-2.5 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl lg:text-5xl">
+                  Start local. Think global.
+                </h2>
+                <p className="mt-3 text-base leading-7 text-slate-600 dark:text-slate-300">
+                  Build your confidence one market at a time. Select any market
+                  to explore learning tools and practice routes.
+                </p>
+              </div>
+
+              {/* Interactive Market Mega Menu Triggers */}
+              <div
+                role="group"
+                aria-label="Market mega menu selector"
+                className="inline-flex flex-wrap gap-1.5 rounded-full bg-[#DCE2EA] dark:bg-[#172032] p-1.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveMegaMenu(null)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                    activeMegaMenu === null
+                      ? 'bg-[#EFF2F6] dark:bg-[#27354E] text-slate-900 dark:text-slate-100 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  All Markets
+                </button>
+                {(
+                  [
+                    { id: 'indian', label: 'Indian Stocks' },
+                    { id: 'us', label: 'US Stocks' },
+                    { id: 'crypto', label: 'Crypto' },
+                  ] as const
+                ).map((tab) => {
+                  const isOpen = activeMegaMenu === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={`market-mega-menu-${tab.id}`}
+                      onClick={() => toggleMarketMenu(tab.id)}
+                      className={`wt-nav-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                        isOpen
+                          ? 'bg-[#06825F] dark:bg-emerald-500 text-[#F8FAFC] dark:text-slate-950 shadow-sm'
+                          : 'text-slate-700 dark:text-slate-300 hover:bg-[#E7ECF2] dark:hover:bg-[#222F46]'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Connected Mega Menu Dropdown Panel */}
+            {activeMegaMenu && (
+              <MarketMegaMenu
+                marketKey={activeMegaMenu}
+                onClose={() => setActiveMegaMenu(null)}
+              />
+            )}
+
+            {/* Preserved connected soft surface housing all 3 markets */}
+            <div className="mt-7 rounded-[30px] bg-[#EFF2F6]/75 dark:bg-[#141D2D]/80 p-5 sm:p-8 lg:p-9">
+              <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">
+                {markets.map((market) => {
+                  const isMenuSelected = activeMegaMenu === market.key;
+                  const badgeTone =
+                    market.accent === 'emerald'
+                      ? 'bg-[#D8E7E2] text-[#066D50] dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : market.accent === 'sky'
+                      ? 'bg-[#DCE6F2] text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
+                      : 'bg-[#E4E0F2] text-violet-700 dark:bg-violet-500/15 dark:text-violet-300';
+
+                  const linkTone =
+                    market.accent === 'emerald'
+                      ? 'text-[#056D4F] dark:text-emerald-400'
+                      : market.accent === 'sky'
+                      ? 'text-sky-700 dark:text-sky-400'
+                      : 'text-violet-700 dark:text-violet-400';
+
+                  return (
+                    <article
+                      key={market.key}
+                      className={`flex flex-col justify-between rounded-2xl p-2 -m-2 transition-colors duration-200 ${
+                        isMenuSelected
+                          ? 'bg-[#E4E9F1]/70 dark:bg-[#1B263B]/70'
+                          : ''
+                      }`}
+                    >
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => toggleMarketMenu(market.key)}
+                          aria-expanded={isMenuSelected}
+                          aria-controls={`market-mega-menu-${market.key}`}
+                          className="group/header flex w-full items-center justify-between gap-3 rounded-2xl p-1 -m-1 text-left transition hover:bg-[#E4E9F1]/60 dark:hover:bg-[#1C273B]/60"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`flex h-11 w-11 items-center justify-center rounded-2xl text-lg font-bold transition-transform duration-200 group-hover/header:scale-105 ${badgeTone}`}
+                            >
+                              {market.symbol}
+                            </span>
+                            <div>
+                              <p className="text-[11px] font-bold tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                                {market.number} · {market.subtitle}
+                              </p>
+                              <h3 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 group-hover/header:text-[#056D4F] dark:group-hover/header:text-emerald-300">
+                                {market.name}
+                              </h3>
+                            </div>
+                          </div>
                           <span
-                            className={`text-xs font-semibold ${
-                              asset.up ? 'text-emerald-600' : 'text-red-500'
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                              isMenuSelected
+                                ? 'bg-[#06825F] text-[#F8FAFC] dark:bg-emerald-500 dark:text-slate-950'
+                                : 'bg-[#E1E6EE] text-slate-600 dark:bg-[#1D283C] dark:text-slate-300 group-hover/header:bg-[#D5DCE7] dark:group-hover/header:bg-[#26344E]'
                             }`}
                           >
-                            {asset.change}
+                            Menu
+                            <ChevronDown
+                              className={`h-3 w-3 transition-transform duration-200 ${
+                                isMenuSelected ? 'rotate-180' : ''
+                              }`}
+                              aria-hidden="true"
+                            />
                           </span>
+                        </button>
+
+                        <p className="mt-3.5 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                          {market.description}
+                        </p>
+
+                        <div className="mt-3.5 flex flex-wrap gap-2">
+                          {market.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full bg-[#E1E6EE] dark:bg-[#1C273B] px-3 py-1 text-[11px] font-semibold tracking-wide text-slate-600 dark:text-slate-300"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Preserved borderless rows with polished sparkline & hover affordance */}
+                        <div className="mt-5 space-y-1.5">
+                          {market.examples.map((asset) => (
+                            <Link
+                              key={asset.name}
+                              to="/dashboard"
+                              className="group/row flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 -mx-3 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E4E9F1]/90 dark:hover:bg-[#1C273B]/90"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E1E6EE] dark:bg-[#1E2A40] text-xs font-bold text-slate-700 dark:text-slate-200">
+                                  {asset.code}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                                    {asset.name}
+                                  </p>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    {asset.exchange}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="transition-transform duration-200 group-hover/row:scale-105">
+                                <Sparkline down={!asset.up} />
+                              </div>
+
+                              <div className="text-right shrink-0">
+                                <p className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                                  {asset.price}
+                                </p>
+                                <p
+                                  className={`text-xs font-semibold tabular-nums ${
+                                    asset.up
+                                      ? 'text-[#06825F] dark:text-emerald-400'
+                                      : 'text-rose-600 dark:text-rose-400'
+                                  }`}
+                                >
+                                  {asset.change}
+                                </p>
+                              </div>
+                            </Link>
+                          ))}
                         </div>
                       </div>
-                    ))}
-                    <p className="mt-2 text-[10px] leading-4 text-slate-400">
-                      Illustrative examples only — not live market prices.
-                    </p>
+
+                      <div className="mt-5 flex items-center justify-between gap-3">
+                        <Link
+                          to="/dashboard"
+                          className={`group/link inline-flex items-center gap-2 text-sm font-bold transition-all ${linkTone}`}
+                        >
+                          Explore in the demo
+                          <ArrowRight
+                            className="h-4 w-4 transition-transform duration-200 group-hover/link:translate-x-1"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          Illustrative prices
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Practice Section — cohesive two-column workbench */}
+        <section
+          id="why-wetrade"
+          className="scroll-mt-24 mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20"
+        >
+          <div className="grid gap-10 lg:grid-cols-[0.88fr_1.12fr] lg:items-center lg:gap-12">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#056D4F] dark:text-emerald-400">
+                A SAFER PLACE TO START
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl lg:text-5xl">
+                Confidence comes from practice.
+                <span className="mt-1 block text-[#06825F] dark:text-emerald-400">
+                  Not guesswork.
+                </span>
+              </h2>
+              <p className="mt-4 max-w-xl text-base leading-7 text-slate-600 dark:text-slate-300">
+                Watching charts is different from placing an order and holding
+                a position. Practise every step with ₹10,00,000 in virtual
+                capital so real decisions feel familiar first.
+              </p>
+
+              {/* Connected 3-step selector */}
+              <div id="how-it-works" className="mt-7 scroll-mt-24 space-y-2">
+                {practiceStages.map((stage, index) => {
+                  const isSelected = activeStageIndex === index;
+                  const Icon = stage.icon;
+                  return (
+                    <button
+                      key={stage.id}
+                      type="button"
+                      onClick={() => setActiveStageIndex(index)}
+                      className={`group relative w-full rounded-2xl p-4 text-left transition-all duration-200 ${
+                        isSelected
+                          ? 'bg-[#EFF2F6] dark:bg-[#162033] shadow-[0_12px_28px_-16px_rgba(15,23,42,0.14)] dark:shadow-[0_12px_28px_-16px_rgba(0,0,0,0.45)]'
+                          : 'bg-transparent hover:bg-[#EFF2F6]/60 dark:hover:bg-[#151E2E]/60'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3.5">
+                        <span
+                          className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 ${
+                            isSelected
+                              ? 'bg-[#06825F] dark:bg-emerald-500 text-[#F8FAFC] dark:text-slate-950'
+                              : 'bg-[#DCE2EA] dark:bg-[#1D283C] text-slate-600 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-slate-100'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#056D4F] dark:text-emerald-400">
+                            {stage.stepLabel}
+                          </p>
+                          <h3 className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
+                            {stage.title}
+                          </h3>
+                          <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                            {stage.description}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <Link
+                to="/dashboard"
+                className="wt-nav-pill mt-7 inline-flex items-center gap-2 rounded-full bg-[#06825F] dark:bg-emerald-500 px-6 py-3.5 text-sm font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400"
+              >
+                Try the trading demo <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {/* Interactive Trading Workbench Preview */}
+            <div className="rounded-[28px] bg-[#EFF2F6] dark:bg-[#162033] p-6 shadow-[0_18px_46px_-20px_rgba(15,23,42,0.12)] dark:shadow-[0_18px_46px_-20px_rgba(0,0,0,0.5)] sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                    Interactive practice desk
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {activeStage.tabLabel}
+                  </p>
+                </div>
+
+                <div
+                  role="tablist"
+                  aria-label="Practice session views"
+                  className="inline-flex rounded-full bg-[#E1E6EE] dark:bg-[#1D283C] p-1"
+                >
+                  {practiceStages.map((stage, idx) => (
+                    <button
+                      key={stage.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeStageIndex === idx}
+                      onClick={() => setActiveStageIndex(idx)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                        activeStageIndex === idx
+                          ? 'bg-[#EFF2F6] dark:bg-[#2A3852] text-slate-900 dark:text-slate-100 shadow-sm'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {stage.tabLabel}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tab 1: Interactive Order Ticket Simulation */}
+              {activeStage.id === 'order' && (
+                <div className="wt-panel-switch mt-6 space-y-4">
+                  <div className="rounded-2xl bg-[#E4E9F1] dark:bg-[#1C273B] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          NSE · Equity
+                        </span>
+                        <p className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                          RELIANCE
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          Illustrative price
+                        </span>
+                        <p className="text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                          ₹1,250.00
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Interactive Buy/Sell & Order Type */}
+                    <div className="mt-5 grid grid-cols-2 gap-3">
+                      <div className="flex rounded-xl bg-[#EFF2F6] dark:bg-[#233047] p-1">
+                        {(['BUY', 'SELL'] as const).map((side) => (
+                          <button
+                            key={side}
+                            type="button"
+                            onClick={() => setOrderSide(side)}
+                            className={`flex-1 rounded-lg py-2 text-xs font-bold transition ${
+                              orderSide === side
+                                ? side === 'BUY'
+                                  ? 'bg-[#06825F] text-[#F8FAFC] dark:bg-emerald-500 dark:text-slate-950'
+                                  : 'bg-rose-600 text-white'
+                                : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {side}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex rounded-xl bg-[#EFF2F6] dark:bg-[#233047] p-1">
+                        {(['Market', 'Limit'] as const).map((type) => (
+                          <button
+                            key={type}
+                            type="button"
+                            onClick={() => setOrderType(type)}
+                            className={`flex-1 rounded-lg py-2 text-xs font-bold transition ${
+                              orderType === type
+                                ? 'bg-[#D7DEE8] dark:bg-[#31415E] text-slate-900 dark:text-slate-100'
+                                : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {type}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Interactive Quantity Stepper */}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#EFF2F6] dark:bg-[#233047] px-4 py-3">
+                      <div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">Quantity</p>
+                        <p className="text-base font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                          {orderQty} Shares
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {[5, 10, 25].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setOrderQty(preset)}
+                            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                              orderQty === preset
+                                ? 'bg-[#D8E7E2] text-[#056D4F] dark:bg-emerald-500/20 dark:text-emerald-300'
+                                : 'bg-[#E4E9F1] dark:bg-[#1C273B] text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          aria-label="Decrease quantity"
+                          onClick={() => setOrderQty((q) => Math.max(1, q - 5))}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E4E9F1] dark:bg-[#1C273B] text-slate-700 dark:text-slate-200 transition hover:bg-[#D7DEE8] dark:hover:bg-[#2E3D59]"
+                        >
+                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Increase quantity"
+                          onClick={() => setOrderQty((q) => Math.min(200, q + 5))}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E4E9F1] dark:bg-[#1C273B] text-slate-700 dark:text-slate-200 transition hover:bg-[#D7DEE8] dark:hover:bg-[#2E3D59]"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Calculated Order Breakdown */}
+                  <div className="rounded-2xl bg-[#E4E9F1] dark:bg-[#1C273B] p-5 space-y-2.5 text-sm">
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                      <span>Estimated {orderSide.toLowerCase()} value</span>
+                      <span className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                        ₹{formatInr(orderValue)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                      <span>Simulated fee (0.03%)</span>
+                      <span className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                        ₹{formatInr(simFee)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                      <span>
+                        {orderSide === 'BUY' ? 'Virtual cash after buy' : 'Estimated sell proceeds'}
+                      </span>
+                      <span className="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                        ₹{formatInr(orderSide === 'BUY' ? remainingVirtualCash : Math.max(0, orderValue - simFee))}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="font-medium text-slate-700 dark:text-slate-200">
+                        Real cash at risk
+                      </span>
+                      <span className="rounded-full bg-[#D8E7E2] dark:bg-emerald-500/15 px-3 py-0.5 text-xs font-bold text-[#056D4F] dark:text-emerald-300">
+                        ₹0 (Virtual)
+                      </span>
+                    </div>
                   </div>
 
                   <Link
                     to="/dashboard"
-                    className={`mt-6 inline-flex items-center gap-2 text-sm font-bold transition group-hover:gap-3 ${
-                      market.color === 'emerald'
-                        ? 'text-emerald-700'
-                        : market.color === 'blue'
-                        ? 'text-blue-700'
-                        : 'text-violet-700'
+                    className={`wt-nav-pill flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold text-[#F8FAFC] dark:text-slate-950 ${
+                      orderSide === 'BUY'
+                        ? 'bg-[#06825F] hover:bg-[#056D4F] dark:bg-emerald-500 dark:hover:bg-emerald-400'
+                        : 'bg-rose-600 hover:bg-rose-700 dark:text-white'
                     }`}
                   >
-                    Explore in the demo <span aria-hidden="true">→</span>
+                    Practise {orderSide} {orderQty} RELIANCE ({orderType}) in Demo
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+                </div>
+              )}
 
-        {/* Why WeTrade */}
-        <section id="why-wetrade" className="bg-slate-950 dark:border-y dark:border-white/10 py-20 text-white sm:py-28">
-          <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-20">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-400">
-                A SAFER PLACE TO START
-              </p>
-              <h2 className="mt-5 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
-                Confidence comes from practice.
-                <span className="text-emerald-400"> Not guesswork.</span>
-              </h2>
-              <p className="mt-6 leading-8 text-slate-400">
-                Real markets can feel intimidating when you are just starting.
-                WeTrade gives you a simulated environment to learn the basics,
-                experiment with ideas, and understand your decisions first.
-              </p>
-              <Link
-                to="/dashboard"
-                className="mt-8 inline-flex items-center gap-3 rounded-full bg-emerald-400 px-6 py-3.5 font-bold text-slate-950 transition hover:bg-emerald-300"
-              >
-                Try the trading demo <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
+              {/* Tab 2: Interactive Holdings & P&L Preview */}
+              {activeStage.id === 'portfolio' && (
+                <div className="wt-panel-switch mt-6 space-y-4">
+                  <div className="rounded-2xl bg-[#E4E9F1] dark:bg-[#1C273B] p-5">
+                    <div className="flex flex-wrap items-end justify-between gap-4">
+                      <div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Simulated holdings value
+                        </p>
+                        <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                          ₹48,140.00
+                        </p>
+                      </div>
+                      <div className="text-left sm:text-right">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Unrealized P&amp;L
+                        </p>
+                        <p className="mt-1 text-base font-bold tabular-nums text-[#06825F] dark:text-emerald-400">
+                          +₹1,440.00 (+3.08%)
+                        </p>
+                      </div>
+                    </div>
 
-            <div id="how-it-works" className="scroll-mt-24 space-y-4">
-              {benefits.map((benefit) => (
-                <div
-                  key={benefit.number}
-                  className="flex gap-5 rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition hover:border-emerald-400/40 hover:bg-white/[0.06] sm:p-6"
-                >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/10 text-2xl text-emerald-400">
-                    {benefit.icon}
+                    <div className="mt-4">
+                      <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <span>Cash buffer: 95.3%</span>
+                        <span>Invested: 4.7%</span>
+                      </div>
+                      <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-[#D0DCE0] dark:bg-[#25334C]">
+                        <div className="w-[95%] bg-[#06825F]/40 dark:bg-emerald-400/35" />
+                        <div className="w-[5%] bg-[#06825F] dark:bg-emerald-400" />
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs font-bold tracking-widest text-emerald-400">
-                      STEP {benefit.number}
+
+                  <div className="rounded-2xl bg-[#E4E9F1] dark:bg-[#1C273B] p-4 space-y-2">
+                    {sampleHoldings.map((holding, idx) => {
+                      const active = idx === selectedHoldingIndex;
+                      return (
+                        <button
+                          key={holding.symbol}
+                          type="button"
+                          onClick={() => setSelectedHoldingIndex(idx)}
+                          className={`w-full rounded-xl px-4 py-3 text-left transition ${
+                            active
+                              ? 'bg-[#EFF2F6] dark:bg-[#233047] shadow-sm'
+                              : 'hover:bg-[#EFF2F6]/60 dark:hover:bg-[#233047]/60'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                                {holding.symbol}
+                              </p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {holding.shares} shares · Avg {holding.avgPrice} → {holding.ltp}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm font-semibold tabular-nums text-[#06825F] dark:text-emerald-400">
+                                {holding.pnl}
+                              </p>
+                              <p className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                                {holding.pct}
+                              </p>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Illustrative session view · Available virtual cash: ₹9,53,300.00
+                  </p>
+                </div>
+              )}
+
+              {/* Tab 3: Interactive Trade Journal Preview */}
+              {activeStage.id === 'journal' && (
+                <div className="wt-panel-switch mt-6 space-y-4">
+                  <div className="rounded-2xl bg-[#E4E9F1] dark:bg-[#1C273B] p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        TCS · Long Entry @ ₹3,420
+                      </span>
+                      <span className="rounded-full bg-[#D8E7E2] dark:bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-[#056D4F] dark:text-emerald-300">
+                        Followed plan
+                      </span>
+                    </div>
+                    <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                      “Waited for price to settle near support instead of buying
+                      the opening spike. Sized to 3% of virtual capital so a red
+                      candle didn’t shake me out.”
                     </p>
-                    <h3 className="mt-2 text-lg font-bold">{benefit.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-400">
-                      {benefit.description}
+                  </div>
+
+                  <div className="rounded-2xl bg-[#E4E9F1] dark:bg-[#1C273B] p-4 space-y-2">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Post-trade habit checklist
                     </p>
+                    {(
+                      [
+                        { key: 'pullback', label: 'Waited for planned entry level' },
+                        { key: 'sizing', label: 'Kept position under 5% of capital' },
+                        { key: 'stop', label: 'Defined exit level before entering' },
+                      ] as const
+                    ).map((item) => {
+                      const checked = journalChecks[item.key];
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() =>
+                            setJournalChecks((prev) => ({
+                              ...prev,
+                              [item.key]: !prev[item.key],
+                            }))
+                          }
+                          className="flex w-full items-center justify-between rounded-xl bg-[#EFF2F6] dark:bg-[#233047] px-3.5 py-2.5 text-left text-sm transition hover:bg-[#F5F7FA] dark:hover:bg-[#2A3954]"
+                        >
+                          <span className="font-medium text-slate-800 dark:text-slate-200">
+                            {item.label}
+                          </span>
+                          <span
+                            className={`flex h-5 w-5 items-center justify-center rounded-md transition ${
+                              checked
+                                ? 'bg-[#06825F] text-white dark:bg-emerald-500 dark:text-slate-950'
+                                : 'bg-[#D7DEE8] dark:bg-[#1A2437] text-transparent'
+                            }`}
+                          >
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Final CTA */}
-        <section className="px-5 py-20 sm:px-8 sm:py-28">
-          <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[32px] bg-emerald-400 px-6 py-14 text-center sm:px-12 sm:py-20">
-            <div className="pointer-events-none absolute -right-12 -top-24 h-72 w-72 rounded-full border-[40px] border-white/15" />
-            <div className="pointer-events-none absolute -bottom-36 -left-12 h-72 w-72 rounded-full border-[40px] border-white/15" />
-            <div className="relative mx-auto max-w-2xl">
-              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-950/70">
-                YOUR JOURNEY STARTS HERE
-              </p>
-              <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-5xl">
-                Make your first move. Not your first mistake.
-              </h2>
-              <p className="mx-auto mt-5 max-w-xl leading-7 text-emerald-950/80">
-                Explore the markets, practise your strategy and start learning
-                with virtual money.
-              </p>
-              {user ? (
-                <Link
-                  to="/dashboard"
-                  className="mt-8 inline-flex items-center justify-center gap-3 rounded-full bg-slate-950 px-7 py-4 font-bold text-white shadow-lg transition hover:-translate-y-1 hover:bg-slate-800"
-                >
-                  Enter WeTrade <span aria-hidden="true">→</span>
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth?.('register')}
-                  className="mt-8 inline-flex items-center justify-center gap-3 rounded-full bg-slate-950 px-7 py-4 font-bold text-white shadow-lg transition hover:-translate-y-1 hover:bg-slate-800"
-                >
-                  Sign Up <span aria-hidden="true">→</span>
-                </button>
               )}
             </div>
           </div>
         </section>
-      </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-100 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-8">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <Link to="/" className="flex items-center gap-2.5 shrink-0">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-400 font-black text-slate-950">
-                W
-              </span>
-              <span className="font-extrabold tracking-tight">WeTrade</span>
-            </Link>
+        {/* 4. Closing Invitation — seamless on the unified canvas */}
+        <section className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-8 sm:py-20">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#056D4F] dark:text-emerald-400">
+            READY WHEN YOU ARE
+          </p>
+          <h2 className="mt-3.5 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-5xl">
+            Make your first move at your own pace.
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300 sm:text-lg">
+            Open a free practice account in seconds—no bank link, no KYC, and
+            no real money on the line. Practise with ₹10,00,000 in virtual
+            capital and reset your balance whenever you want a fresh start.
+          </p>
 
-            <p className="max-w-2xl text-xs leading-5 text-slate-500">
-              WeTrade is a virtual trading and financial learning project.
-              Trading activity and balances are simulated and do not represent
-              actual investments. Example prices and charts on this page are
-              illustrative, not live market data. Virtual trading does not
-              guarantee future results.
-            </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm font-medium text-slate-700 dark:text-slate-300">
+            <span className="inline-flex items-center gap-2">
+              <Check className="h-4 w-4 text-[#06825F] dark:text-emerald-400" aria-hidden="true" />
+              ₹10,00,000 virtual balance
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Check className="h-4 w-4 text-[#06825F] dark:text-emerald-400" aria-hidden="true" />
+              NSE stocks &amp; live crypto
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Check className="h-4 w-4 text-[#06825F] dark:text-emerald-400" aria-hidden="true" />
+              Reset anytime
+            </span>
+          </div>
 
+          <div className="mt-8">
             {user ? (
               <Link
                 to="/dashboard"
-                className="shrink-0 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                className="wt-nav-pill group inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-full bg-[#06825F] dark:bg-emerald-500 px-8 text-base font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400"
               >
-                Dashboard →
+                Enter WeTrade
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
               </Link>
             ) : (
               <button
                 type="button"
                 onClick={() => onOpenAuth?.('register')}
-                className="shrink-0 text-sm font-semibold text-emerald-700 hover:text-emerald-800 self-start md:self-auto"
+                className="wt-nav-pill group inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-full bg-[#06825F] dark:bg-emerald-500 px-8 text-base font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400"
               >
-                Sign Up →
+                Open Free Demo
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
               </button>
             )}
           </div>
+        </section>
+      </main>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-5 border-t border-slate-100 text-xs text-slate-500">
+      {/* Seamless Footer */}
+      <footer className="relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-8">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <Link to="/" className="wt-nav-pill inline-flex items-center gap-2.5 rounded-xl px-1 py-1">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#06825F] dark:bg-emerald-500 font-black text-[#F8FAFC] dark:text-slate-950">
+              W
+            </span>
+            <span className="font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+              WeTrade
+            </span>
+          </Link>
+
+          <p className="max-w-2xl text-xs leading-5 text-slate-600 dark:text-slate-400">
+            WeTrade is a virtual trading and financial learning project.
+            Trading activity and balances are simulated and do not represent
+            actual investments. Example prices and charts on this page are
+            illustrative, not live market data. Virtual trading does not
+            guarantee future results.
+          </p>
+
+          {user ? (
+            <Link
+              to="/dashboard"
+              className="wt-nav-link shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold text-[#056D4F] dark:text-emerald-400"
+            >
+              Dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <span className="wt-nav-underline" aria-hidden="true" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onOpenAuth?.('register')}
+              className="wt-nav-link shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold text-[#056D4F] dark:text-emerald-400"
+            >
+              Open demo <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <span className="wt-nav-underline" aria-hidden="true" />
+            </button>
+          )}
+
+          <div className="flex flex-col gap-3 border-t border-slate-200 pt-5 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>&copy; {new Date().getFullYear()} WeTrade. Educational practice platform only.</span>
-              <span className="hidden sm:inline text-slate-300">•</span>
+              <span className="hidden text-slate-300 dark:text-slate-600 sm:inline">•</span>
               <DeveloperCredits />
             </div>
             <div className="flex flex-wrap items-center gap-5 font-semibold">
-              <Link to="/privacy" className="text-slate-600 hover:text-emerald-600 transition-colors">
+              <Link to="/privacy" className="text-slate-600 transition-colors hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400">
                 Privacy Policy
               </Link>
-              <Link to="/terms" className="text-slate-600 hover:text-emerald-600 transition-colors">
+              <Link to="/terms" className="text-slate-600 transition-colors hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400">
                 Terms &amp; Conditions
               </Link>
             </div>
