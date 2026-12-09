@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   TrendingUp,
 } from 'lucide-react';
+import { DeveloperCredits } from '../components/DeveloperCredits';
 import type { User } from '../types';
 import { MarketMegaMenu, type MarketMenuKey } from '../components/MarketMegaMenu';
 import { MarketTickerBar } from '../components/MarketTickerBar';
@@ -443,7 +444,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={() => onOpenAuth?.('register')}
                   className="wt-nav-pill inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#06825F] dark:bg-emerald-500 px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400 whitespace-nowrap"
                 >
-                  Open Demo <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  Sign Up <span aria-hidden="true">↗</span>
                 </button>
               </>
             )}
@@ -1408,6 +1409,22 @@ const LandingPage: React.FC<LandingPageProps> = ({
               <span className="wt-nav-underline" aria-hidden="true" />
             </button>
           )}
+
+          <div className="flex flex-col gap-3 border-t border-slate-200 pt-5 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>&copy; {new Date().getFullYear()} WeTrade. Educational practice platform only.</span>
+              <span className="hidden text-slate-300 dark:text-slate-600 sm:inline">•</span>
+              <DeveloperCredits />
+            </div>
+            <div className="flex flex-wrap items-center gap-5 font-semibold">
+              <Link to="/privacy" className="text-slate-600 transition-colors hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400">
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="text-slate-600 transition-colors hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400">
+                Terms &amp; Conditions
+              </Link>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

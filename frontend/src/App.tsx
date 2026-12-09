@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   BrowserRouter,
+  Link,
   Routes,
   Route,
   Navigate,
@@ -11,8 +12,10 @@ import {
 import { Analytics } from '@vercel/analytics/react';
 import { Navbar } from './components/Navbar';
 import { AuthModal } from './components/AuthModal';
+import { DeveloperCredits } from './components/DeveloperCredits';
 
 import LandingPage from './pages/LandingPage';
+import { LegalPage } from './pages/LegalPage';
 import { Dashboard } from './pages/Dashboard';
 import { Markets } from './pages/Markets';
 import { MarketsExplorerPage } from './pages/MarketsExplorerPage';
@@ -30,7 +33,10 @@ import { api } from './api/client';
 const AppContent: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const isLandingPage = location.pathname === '/';
+  const isLandingPage =
+    location.pathname === '/' ||
+    location.pathname === '/privacy' ||
+    location.pathname === '/terms';
 
   const [user, setUser] = useState<User | null>(null);
   const [portfolio, setPortfolio] = useState<PortfolioSummary | null>(null);
@@ -292,6 +298,32 @@ const AppContent: React.FC = () => {
             />
 
             <Route
+              path="/privacy"
+              element={
+                <LegalPage
+                  doc="privacy"
+                  user={user}
+                  theme={theme}
+                  onToggleTheme={handleToggleTheme}
+                  onOpenAuth={handleOpenAuth}
+                />
+              }
+            />
+
+            <Route
+              path="/terms"
+              element={
+                <LegalPage
+                  doc="terms"
+                  user={user}
+                  theme={theme}
+                  onToggleTheme={handleToggleTheme}
+                  onOpenAuth={handleOpenAuth}
+                />
+              }
+            />
+
+            <Route
               path="*"
               element={<Navigate to="/dashboard" replace />}
             />
@@ -308,6 +340,17 @@ const AppContent: React.FC = () => {
               <p className="text-[11px] text-slate-400">
                 Simulated virtual capital only. Trading activity and balances are educational and do not represent actual investments. No monetary deposit or investment risk.
               </p>
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 text-[11px] font-semibold">
+                <Link to="/privacy" className="text-slate-500 hover:text-emerald-600 transition-colors">
+                  Privacy Policy
+                </Link>
+                <span className="text-slate-300">•</span>
+                <Link to="/terms" className="text-slate-500 hover:text-emerald-600 transition-colors">
+                  Terms &amp; Conditions
+                </Link>
+                <span className="text-slate-300">•</span>
+                <DeveloperCredits className="text-[11px] font-normal" />
+              </div>
             </div>
           </footer>
         )}
