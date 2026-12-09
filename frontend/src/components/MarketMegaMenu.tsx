@@ -82,14 +82,14 @@ export const marketMenus: Record<MarketMenuKey, MarketMenuConfig> = {
           },
           {
             label: 'Market Indices',
-            description: 'NIFTY 50 & SENSEX index tracker',
-            comingSoon: true,
+            description: 'NIFTY 50, SENSEX & sectoral index tracker',
+            to: '/markets/indices',
             icon: BarChart3,
           },
           {
             label: 'Top Gainers and Losers',
-            description: 'Daily NSE top movers screener',
-            comingSoon: true,
+            description: 'Daily NSE & BSE top movers screener',
+            to: '/markets/movers',
             icon: TrendingUp,
           },
         ],
@@ -214,19 +214,19 @@ export const marketMenus: Record<MarketMenuKey, MarketMenuConfig> = {
           {
             label: 'Explore US Stocks',
             description: 'NASDAQ & NYSE company directory',
-            comingSoon: true,
+            to: '/markets/us',
             icon: Globe2,
           },
           {
             label: 'US Market Overview',
             description: 'US session hours and index pulse',
-            comingSoon: true,
+            to: '/markets/us',
             icon: BarChart3,
           },
           {
             label: 'US Stock Watchlist',
             description: 'Save global tickers to follow',
-            comingSoon: true,
+            to: '/watchlist',
             icon: Star,
           },
           {

@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { PriceChart } from '../components/PriceChart';
 import { OrderTicket } from '../components/OrderTicket';
 import { CryptoMarketStrip } from '../components/CryptoMarketStrip';
+import { MarketsSubNav } from '../components/MarketsSubNav';
 import { fmtMoney, fmtPct, toNum } from '../utils/format';
 
 interface MarketsProps {
@@ -229,6 +230,7 @@ export const Markets: React.FC<MarketsProps> = ({
 
   return (
     <div className="flex flex-col w-full pb-16 space-y-6 animate-in fade-in duration-150">
+      <MarketsSubNav />
       {/* Market Category Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
         <div>

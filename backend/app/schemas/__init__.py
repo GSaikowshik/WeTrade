@@ -290,3 +290,149 @@ class AnalyticsSummaryOut(BaseModel):
     net_pnl: float
     largest_win: float
     largest_loss: float
+
+
+# Global Markets Normalized Models
+class MarketInstrumentOut(BaseModel):
+    instrument_id: int
+    symbol: str
+    provider_symbol: Optional[str] = None
+    name: str
+    instrument_type: str
+    exchange: str
+    market: str
+    country: str
+    currency: str
+    category: Optional[str] = None
+    region: Optional[str] = None
+    sector: Optional[str] = None
+    industry: Optional[str] = None
+    market_cap_tier: Optional[str] = None
+    is_ticker_featured: bool = False
+    is_supported: bool = True
+    is_tradable_virtual: bool = False
+    asset_id: Optional[int] = None
+
+    last_value: Optional[float] = None
+    absolute_change: Optional[float] = None
+    percentage_change: Optional[float] = None
+    open: Optional[float] = None
+    high: Optional[float] = None
+    low: Optional[float] = None
+    previous_close: Optional[float] = None
+    volume: Optional[float] = None
+    market_cap: Optional[float] = None
+    week_52_high: Optional[float] = None
+    week_52_low: Optional[float] = None
+
+    timestamp: Optional[datetime] = None
+    market_status: str = "unknown"
+    data_source: Optional[str] = None
+    data_type: str = "unavailable"
+    is_stale: bool = False
+
+
+class IndexDetailOut(BaseModel):
+    instrument: MarketInstrumentOut
+    related_indices: List[MarketInstrumentOut] = []
+    related_sectors: List[str] = []
+
+
+class StockDetailOut(BaseModel):
+    instrument: MarketInstrumentOut
+    related_stocks: List[MarketInstrumentOut] = []
+
+
+class IndexCategoryOut(BaseModel):
+    category: str
+    count: int
+    supported_count: int
+
+
+class ConstituentItemOut(BaseModel):
+    symbol: str
+    name: str
+    weight: Optional[float] = None
+    last_value: Optional[float] = None
+    absolute_change: Optional[float] = None
+    percentage_change: Optional[float] = None
+    currency: str = "INR"
+
+
+class ConstituentsResponseOut(BaseModel):
+    symbol: str
+    available: bool
+    reason: Optional[str] = None
+    data_source: Optional[str] = None
+    items: List[ConstituentItemOut] = []
+    top_gainers: List[ConstituentItemOut] = []
+    top_losers: List[ConstituentItemOut] = []
+
+
+class PaginatedStocksOut(BaseModel):
+    items: List[MarketInstrumentOut]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
+    available_sectors: List[str] = []
+    available_exchanges: List[str] = []
+
+
+class MarketBreadthOut(BaseModel):
+    advancing: int
+    declining: int
+    unchanged: int
+    total_evaluated: int
+
+
+class MarketMoversOut(BaseModel):
+    gainers: List[MarketInstrumentOut]
+    losers: List[MarketInstrumentOut]
+    most_active: List[MarketInstrumentOut]
+    breadth: MarketBreadthOut
+
+
+class SectorPerformanceOut(BaseModel):
+    sector: str
+    market: str
+    index_symbol: Optional[str] = None
+    last_value: Optional[float] = None
+    absolute_change: Optional[float] = None
+    percentage_change: Optional[float] = None
+    currency: str = "INR"
+    market_status: str = "unknown"
+    data_source: Optional[str] = None
+    data_type: str = "unavailable"
+    stock_count: int = 0
+
+
+class MarketOverviewOut(BaseModel):
+    ticker_indices: List[MarketInstrumentOut]
+    indian_indices: List[MarketInstrumentOut]
+    us_indices: List[MarketInstrumentOut]
+    global_indices: List[MarketInstrumentOut]
+    top_gainers: List[MarketInstrumentOut]
+    top_losers: List[MarketInstrumentOut]
+    most_active: List[MarketInstrumentOut]
+    popular_stocks: List[MarketInstrumentOut]
+    sector_performance: List[SectorPerformanceOut]
+    market_statuses: dict[str, dict]
+
+
+class GlobalSearchOut(BaseModel):
+    query: str
+    stocks: List[MarketInstrumentOut]
+    indices: List[MarketInstrumentOut]
+    crypto: List[dict]
+
+
+class InstrumentWatchlistAdd(BaseModel):
+    instrument_id: int
+
+
+class InstrumentWatchlistOut(BaseModel):
+    id: int
+    instrument_id: int
+    instrument: MarketInstrumentOut
+    created_at: datetime

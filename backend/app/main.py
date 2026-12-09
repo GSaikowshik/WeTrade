@@ -7,6 +7,7 @@ from starlette.responses import FileResponse, JSONResponse
 from app.config import settings
 from app.database import engine, Base, SessionLocal
 from app.services.seed_data import seed_demo_market_data
+from app.services.global_markets import seed_global_catalogue
 
 # Import routers
 from app.routers import (
@@ -16,17 +17,19 @@ from app.routers import (
     orders,
     portfolio,
     journal,
-    crypto
+    crypto,
+    markets
 )
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Ensure tables exist
     Base.metadata.create_all(bind=engine)
-    # Ensure demo assets exist
+    # Ensure demo assets and global market catalogue exist
     db = SessionLocal()
     try:
         seed_demo_market_data(db)
+        seed_global_catalogue(db)
     finally:
         db.close()
     yield
@@ -58,6 +61,7 @@ app.include_router(orders.router, prefix=settings.API_V1_STR)
 app.include_router(portfolio.router, prefix=settings.API_V1_STR)
 app.include_router(journal.router, prefix=settings.API_V1_STR)
 app.include_router(crypto.router, prefix=settings.API_V1_STR)
+app.include_router(markets.router, prefix=settings.API_V1_STR)
 
 # Mount static frontend build if present
 frontend_dist = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../frontend/dist"))

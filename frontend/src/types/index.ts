@@ -222,3 +222,158 @@ export interface AnalyticsSummary {
   largest_loss: number;
 }
 
+export interface MarketInstrument {
+  instrument_id: number;
+  symbol: string;
+  provider_symbol?: string | null;
+  name: string;
+  instrument_type: 'INDEX' | 'EQUITY' | string;
+  exchange: string;
+  market: 'IN' | 'US' | 'GLOBAL' | string;
+  country: string;
+  currency: string;
+  category?: string | null;
+  region?: string | null;
+  sector?: string | null;
+  industry?: string | null;
+  market_cap_tier?: string | null;
+  is_ticker_featured?: boolean;
+  is_supported: boolean;
+  is_tradable_virtual: boolean;
+  asset_id?: number | null;
+
+  last_value?: number | null;
+  absolute_change?: number | null;
+  percentage_change?: number | null;
+  open?: number | null;
+  high?: number | null;
+  low?: number | null;
+  previous_close?: number | null;
+  volume?: number | null;
+  market_cap?: number | null;
+  week_52_high?: number | null;
+  week_52_low?: number | null;
+
+  timestamp?: string | null;
+  market_status: string;
+  data_source?: string | null;
+  data_type: string;
+  is_stale: boolean;
+}
+
+export interface IndexDetail {
+  instrument: MarketInstrument;
+  related_indices: MarketInstrument[];
+  related_sectors: string[];
+}
+
+export interface StockDetail {
+  instrument: MarketInstrument;
+  related_stocks: MarketInstrument[];
+}
+
+export interface IndexCategory {
+  category: string;
+  count: number;
+  supported_count: number;
+}
+
+export interface ConstituentsResponse {
+  symbol: string;
+  available: boolean;
+  reason?: string | null;
+  data_source?: string | null;
+  items: Array<{
+    symbol: string;
+    name: string;
+    weight?: number | null;
+    last_value?: number | null;
+    absolute_change?: number | null;
+    percentage_change?: number | null;
+    currency: string;
+  }>;
+  top_gainers: any[];
+  top_losers: any[];
+}
+
+export interface PaginatedStocks {
+  items: MarketInstrument[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  available_sectors: string[];
+  available_exchanges: string[];
+}
+
+export interface MarketMovers {
+  gainers: MarketInstrument[];
+  losers: MarketInstrument[];
+  most_active: MarketInstrument[];
+  breadth: {
+    advancing: number;
+    declining: number;
+    unchanged: number;
+    total_evaluated: number;
+  };
+}
+
+export interface SectorPerformance {
+  sector: string;
+  market: string;
+  index_symbol?: string | null;
+  last_value?: number | null;
+  absolute_change?: number | null;
+  percentage_change?: number | null;
+  currency: string;
+  market_status: string;
+  data_source?: string | null;
+  data_type: string;
+  stock_count: number;
+}
+
+export interface ExchangeSessionStatus {
+  exchange: string;
+  is_open: boolean;
+  session: string;
+  message: string;
+  next_open?: string | null;
+}
+
+export interface MarketOverview {
+  ticker_indices: MarketInstrument[];
+  indian_indices: MarketInstrument[];
+  us_indices: MarketInstrument[];
+  global_indices: MarketInstrument[];
+  top_gainers: MarketInstrument[];
+  top_losers: MarketInstrument[];
+  most_active: MarketInstrument[];
+  popular_stocks: MarketInstrument[];
+  sector_performance: SectorPerformance[];
+  market_statuses: Record<string, ExchangeSessionStatus>;
+}
+
+export interface GlobalSearchResults {
+  query: string;
+  stocks: MarketInstrument[];
+  indices: MarketInstrument[];
+  crypto: Array<{
+    id: number;
+    symbol: string;
+    name: string;
+    exchange: string;
+    market: string;
+    quote_currency: string;
+    current_price: number;
+    change_24h: number;
+    data_status: string;
+  }>;
+}
+
+export interface InstrumentWatchlistItem {
+  id: number;
+  instrument_id: number;
+  instrument: MarketInstrument;
+  created_at: string;
+}
+
