@@ -68,6 +68,16 @@ const AppContent: React.FC = () => {
     }
   }, [theme]);
 
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'wetrade_theme' && (event.newValue === 'dark' || event.newValue === 'light')) {
+        setTheme(event.newValue);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
@@ -171,7 +181,7 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-slate-100 font-sans antialiased flex flex-col selection:bg-emerald-500 selection:text-slate-950 transition-colors duration-200">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090A0B] text-slate-900 dark:text-zinc-100 font-sans antialiased flex flex-col selection:bg-[#0A8762] selection:text-white transition-colors duration-200">
       {/* Dashboard navigation only */}
       {!isLandingPage && (
         <Navbar

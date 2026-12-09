@@ -345,7 +345,7 @@ export const MarketMegaMenu: React.FC<MarketMegaMenuProps> = ({ marketKey, onClo
       id={`market-mega-menu-${marketKey}`}
       role="region"
       aria-label={`${menu.title} menu`}
-      className="wt-panel-switch mt-5 rounded-[28px] bg-[#F2F5F9] dark:bg-[#162033] p-5 shadow-[0_22px_54px_-18px_rgba(15,23,42,0.16)] dark:shadow-[0_22px_54px_-18px_rgba(0,0,0,0.65)] sm:p-7 lg:p-8"
+      className="wt-panel-switch mt-5 rounded-[28px] bg-[#F2F5F9] dark:bg-[#111317] dark:border dark:border-white/[0.08] p-5 shadow-[0_22px_54px_-18px_rgba(15,23,42,0.16)] dark:shadow-[0_24px_56px_-20px_rgba(0,0,0,0.85)] sm:p-7 lg:p-8"
     >
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6">
@@ -357,14 +357,14 @@ export const MarketMegaMenu: React.FC<MarketMegaMenuProps> = ({ marketKey, onClo
           </span>
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-zinc-100">
                 {menu.title}
               </h3>
-              <span className="rounded-full bg-[#DCE6E2] dark:bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#056D4F] dark:text-emerald-300">
+              <span className="rounded-full bg-[#DCE6E2] dark:bg-emerald-500/10 dark:border dark:border-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#056D4F] dark:text-emerald-300">
                 {menu.spotlightBadge}
               </span>
             </div>
-            <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-0.5 text-sm text-slate-600 dark:text-zinc-400">
               {menu.tagline}
             </p>
           </div>
@@ -374,7 +374,7 @@ export const MarketMegaMenu: React.FC<MarketMegaMenuProps> = ({ marketKey, onClo
           type="button"
           onClick={onClose}
           aria-label={`Close ${menu.title} menu`}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#E3E8F0] dark:bg-[#1F2B40] text-slate-600 dark:text-slate-300 transition hover:bg-[#D6DDE8] dark:hover:bg-[#293854] hover:text-slate-900 dark:hover:text-white"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#E3E8F0] dark:bg-[#181B21] dark:border dark:border-white/[0.08] text-slate-600 dark:text-zinc-300 transition hover:bg-[#D6DDE8] dark:hover:bg-[#22262E] hover:text-slate-900 dark:hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -403,19 +403,19 @@ export const MarketMegaMenu: React.FC<MarketMegaMenuProps> = ({ marketKey, onClo
                         aria-disabled="true"
                         className="flex items-start gap-3 rounded-2xl px-2.5 py-2.5 opacity-75"
                       >
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5EAF1] dark:bg-[#1E2A40] text-slate-500 dark:text-slate-400">
+                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E5EAF1] dark:bg-[#181B21] dark:border dark:border-white/[0.06] text-slate-500 dark:text-zinc-400">
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            <span className="text-sm font-semibold text-slate-700 dark:text-zinc-300">
                               {item.label}
                             </span>
-                            <span className="rounded-full bg-[#DCE2EA] dark:bg-[#23314A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                            <span className="rounded-full bg-[#DCE2EA] dark:bg-[#1C1F26] dark:border dark:border-white/[0.06] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
                               Future feature
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                          <p className="mt-0.5 text-xs leading-5 text-slate-500 dark:text-zinc-500">
                             {item.description}
                           </p>
                         </div>
@@ -429,14 +429,14 @@ export const MarketMegaMenu: React.FC<MarketMegaMenuProps> = ({ marketKey, onClo
                     <Link
                       to={item.to}
                       onClick={onClose}
-                      className="group/item flex items-start gap-3 rounded-2xl px-2.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E5EAF1] dark:hover:bg-[#1E2A40]"
+                      className="group/item flex items-start gap-3 rounded-2xl px-2.5 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E5EAF1] dark:hover:bg-[#181B21]"
                     >
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#DCE7E3] dark:bg-emerald-500/15 text-[#06825F] dark:text-emerald-300 transition-transform duration-200 group-hover/item:scale-105">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#DCE7E3] dark:bg-emerald-500/10 dark:border dark:border-emerald-500/20 text-[#06825F] dark:text-emerald-400 transition-transform duration-200 group-hover/item:scale-105">
                         <Icon className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover/item:text-[#056D4F] dark:group-hover/item:text-emerald-300">
+                          <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100 group-hover/item:text-[#056D4F] dark:group-hover/item:text-emerald-300">
                             {item.label}
                           </span>
                           <ArrowRight
@@ -444,7 +444,7 @@ export const MarketMegaMenu: React.FC<MarketMegaMenuProps> = ({ marketKey, onClo
                             aria-hidden="true"
                           />
                         </div>
-                        <p className="mt-0.5 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                        <p className="mt-0.5 text-xs leading-5 text-slate-600 dark:text-zinc-400">
                           {item.description}
                         </p>
                       </div>
@@ -458,15 +458,15 @@ export const MarketMegaMenu: React.FC<MarketMegaMenuProps> = ({ marketKey, onClo
 
         {/* Right Spotlight Panel for 2-category menus */}
         {!isFourColumn && (
-          <div className="flex flex-col justify-between rounded-2xl bg-[#E5EAF1] dark:bg-[#1B263B] p-5 sm:p-6">
+          <div className="flex flex-col justify-between rounded-2xl bg-[#E5EAF1] dark:bg-[#16191F] dark:border dark:border-white/[0.06] p-5 sm:p-6">
             <div>
-              <span className="inline-block rounded-full bg-[#DCE6E2] dark:bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-[#056D4F] dark:text-emerald-300">
+              <span className="inline-block rounded-full bg-[#DCE6E2] dark:bg-emerald-500/10 dark:border dark:border-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#056D4F] dark:text-emerald-300">
                 {menu.spotlightBadge}
               </span>
-              <h4 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
+              <h4 className="mt-4 text-lg font-bold text-slate-900 dark:text-zinc-100">
                 {menu.spotlightTitle}
               </h4>
-              <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
+              <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-zinc-400">
                 {menu.spotlightBody}
               </p>
             </div>
@@ -474,7 +474,7 @@ export const MarketMegaMenu: React.FC<MarketMegaMenuProps> = ({ marketKey, onClo
             <Link
               to={menu.ctaTo}
               onClick={onClose}
-              className="wt-nav-pill mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#06825F] dark:bg-emerald-500 px-5 py-3 text-sm font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400"
+              className="wt-nav-pill mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#06825F] dark:bg-[#0A8762] dark:border dark:border-emerald-300/20 px-5 py-3 text-sm font-bold text-[#F8FAFC] dark:text-white hover:bg-[#056D4F] dark:hover:bg-[#0C9A70]"
             >
               {menu.ctaLabel} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -484,19 +484,19 @@ export const MarketMegaMenu: React.FC<MarketMegaMenuProps> = ({ marketKey, onClo
 
       {/* Bottom Beginner Practice Bar for 4-column Indian Stocks menu */}
       {isFourColumn && (
-        <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl bg-[#E5EAF1] dark:bg-[#1B263B] px-5 py-4 sm:flex-row sm:items-center">
+        <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl bg-[#E5EAF1] dark:bg-[#16191F] dark:border dark:border-white/[0.06] px-5 py-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <p className="text-sm font-bold text-slate-900 dark:text-zinc-100">
               {menu.spotlightTitle}
             </p>
-            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-zinc-400">
               {menu.spotlightBody}
             </p>
           </div>
           <Link
             to={menu.ctaTo}
             onClick={onClose}
-            className="wt-nav-pill shrink-0 inline-flex items-center gap-2 rounded-full bg-[#06825F] dark:bg-emerald-500 px-5 py-2.5 text-sm font-bold text-[#F8FAFC] dark:text-slate-950 hover:bg-[#056D4F] dark:hover:bg-emerald-400"
+            className="wt-nav-pill shrink-0 inline-flex items-center gap-2 rounded-full bg-[#06825F] dark:bg-[#0A8762] dark:border dark:border-emerald-300/20 px-5 py-2.5 text-sm font-bold text-[#F8FAFC] dark:text-white hover:bg-[#056D4F] dark:hover:bg-[#0C9A70]"
           >
             {menu.ctaLabel} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>

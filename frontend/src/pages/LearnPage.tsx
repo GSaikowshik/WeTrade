@@ -5,7 +5,7 @@ export const LearnPage: React.FC = () => {
     {
       title: 'Market Orders vs. Limit Orders',
       icon: 'trending_up',
-      color: '#00E676',
+      color: '#10B981',
       content: [
         'A Market Order executes immediately at the best available current market price. It guarantees fill speed, but not exact price (subject to slippage).',
         'A Limit Order lets you specify the maximum price you are willing to pay (on a buy) or the minimum price you are willing to receive (on a sell). It only fills if the market reaches your target price.',
@@ -15,7 +15,7 @@ export const LearnPage: React.FC = () => {
     {
       title: 'Realized vs. Unrealized Profit & Loss (P&L)',
       icon: 'monitoring',
-      color: '#00F0FF',
+      color: '#0EA5E9',
       content: [
         'Unrealized P&L (Paper Profit): The difference between what you paid (cost basis) and what your open positions are currently worth at the latest market price. This profit is not locked in until you sell.',
         'Realized P&L (Booked Profit): The net profit or loss generated after you exit a position, calculated as: Sale Proceeds minus Cost Basis minus Applicable Fees.',
@@ -45,7 +45,7 @@ export const LearnPage: React.FC = () => {
     {
       title: 'Simulation Invariants & Non-Brokerage Disclosure',
       icon: 'verified_user',
-      color: '#00E676',
+      color: '#10B981',
       content: [
         'We Trade is strictly an educational practice tool. All funds, balances, order fills, and portfolios are virtual simulations.',
         'No real exchange connections, payment gateways, or live money deposits are supported or promised.',

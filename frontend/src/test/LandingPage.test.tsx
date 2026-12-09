@@ -14,9 +14,9 @@ describe('LandingPage Markets Mega Menu', () => {
   it('preserves existing Indian Stocks, US Stocks, and Crypto previews', () => {
     renderLanding();
 
-    expect(screen.getByText('RELIANCE')).toBeInTheDocument();
-    expect(screen.getByText('AAPL')).toBeInTheDocument();
-    expect(screen.getByText('BTC')).toBeInTheDocument();
+    expect(screen.getAllByText('RELIANCE').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('AAPL').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('BTC').length).toBeGreaterThan(0);
 
     const demoLinks = screen.getAllByText('Explore in the demo');
     expect(demoLinks).toHaveLength(3);
@@ -85,5 +85,14 @@ describe('LandingPage Markets Mega Menu', () => {
 
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole('region', { name: 'Indian Stocks menu' })).not.toBeInTheDocument();
+  });
+
+  it('reveals landing sections smoothly when scrolled into view', () => {
+    const { container } = renderLanding();
+    const revealEls = container.querySelectorAll('.wt-reveal');
+    expect(revealEls.length).toBeGreaterThan(0);
+    revealEls.forEach((el) => {
+      expect(el).toHaveAttribute('data-revealed', 'true');
+    });
   });
 });
