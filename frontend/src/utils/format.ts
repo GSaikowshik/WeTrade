@@ -15,3 +15,41 @@ export const fmtPct = (val: number | string | null | undefined, decimals = 2): s
   return toNum(val).toFixed(decimals);
 };
 
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  INR: '₹',
+  USD: '$',
+  GBP: '£',
+  EUR: '€',
+  JPY: '¥',
+  HKD: 'HK$',
+  CNY: '¥',
+  KRW: '₩',
+  AUD: 'A$',
+};
+
+export const fmtCurrencyValue = (
+  val: number | string | null | undefined,
+  currency = 'INR',
+  decimals = 2
+): string => {
+  if (val === null || val === undefined) return '—';
+  const num = toNum(val);
+  const sym = CURRENCY_SYMBOLS[currency.toUpperCase()] ?? `${currency} `;
+  const locale = currency.toUpperCase() === 'INR' ? 'en-IN' : 'en-US';
+  return `${sym}${num.toLocaleString(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })}`;
+};
+
+export const fmtIndexValue = (
+  val: number | string | null | undefined,
+  decimals = 2
+): string => {
+  if (val === null || val === undefined) return '—';
+  return toNum(val).toLocaleString('en-IN', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+};
+

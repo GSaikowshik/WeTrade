@@ -95,6 +95,9 @@ class AssetInfo(_ProvenanceModel):
     instrument_type: str = "EQUITY"
     price_tick_size: Optional[Decimal] = None
     qty_step_size: Optional[Decimal] = None
+    country: Optional[str] = None
+    sector: Optional[str] = None
+    industry: Optional[str] = None
 
     @model_validator(mode="after")
     def _sync_currency_fields(self) -> "AssetInfo":
@@ -122,6 +125,9 @@ class Quote(_ProvenanceModel):
     high: Optional[Decimal] = None
     low: Optional[Decimal] = None
     volume: Optional[Decimal | int] = None
+    week_52_high: Optional[Decimal] = None
+    week_52_low: Optional[Decimal] = None
+    market_cap: Optional[Decimal] = None
 
     @model_validator(mode="after")
     def _sync_currency_fields(self) -> "Quote":

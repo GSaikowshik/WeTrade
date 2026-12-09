@@ -1,5 +1,11 @@
 import os
 os.environ.setdefault("MARKET_DATA_DISABLE_LIVE", "true")
+# Use TEST_DATABASE_URL if provided, otherwise fall back to a local SQLite test DB on Windows/dev
+TEST_DATABASE_URL = os.getenv(
+    "TEST_DATABASE_URL",
+    "sqlite:///./test_wetrade.db",
+)
+os.environ.setdefault("DATABASE_URL", TEST_DATABASE_URL)
 
 import pytest
 from decimal import Decimal
@@ -10,11 +16,13 @@ from app.main import app
 from app.database import Base, get_db
 from app.config import settings
 from app.services.seed_data import seed_demo_market_data
+from app.services.global_markets import seed_global_catalogue
 
-# Use test database or shared local PostgreSQL
-TEST_DATABASE_URL = "postgresql+psycopg://gandikotasaikowshik@/wetrade?host=/tmp"
+engine_kwargs = {"pool_pre_ping": True}
+if TEST_DATABASE_URL.startswith("sqlite"):
+    engine_kwargs["connect_args"] = {"check_same_thread": False}
 
-test_engine = create_engine(TEST_DATABASE_URL, pool_pre_ping=True)
+test_engine = create_engine(TEST_DATABASE_URL, **engine_kwargs)
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
 @pytest.fixture(scope="session", autouse=True)
@@ -23,6 +31,7 @@ def setup_test_db():
     db = TestingSessionLocal()
     try:
         seed_demo_market_data(db)
+        seed_global_catalogue(db)
     finally:
         db.close()
     yield

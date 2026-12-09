@@ -15,6 +15,10 @@ import { AuthModal } from './components/AuthModal';
 import LandingPage from './pages/LandingPage';
 import { Dashboard } from './pages/Dashboard';
 import { Markets } from './pages/Markets';
+import { MarketsExplorerPage } from './pages/MarketsExplorerPage';
+import { IndexDetailPage } from './pages/IndexDetailPage';
+import { StockDetailPage } from './pages/StockDetailPage';
+import { WatchlistPage } from './pages/WatchlistPage';
 import { PortfolioPage } from './pages/PortfolioPage';
 import { OrdersHistoryPage } from './pages/OrdersHistoryPage';
 import { TradeJournalPage } from './pages/TradeJournalPage';
@@ -228,6 +232,36 @@ const AppContent: React.FC = () => {
                   onRefreshPortfolio={refreshPortfolio}
                 />
               }
+            />
+
+            {/* Global Markets Explorer & Detail Pages */}
+            <Route path="/markets/overview" element={<MarketsExplorerPage section="overview" />} />
+            <Route path="/markets/india" element={<MarketsExplorerPage section="india" />} />
+            <Route path="/markets/us" element={<MarketsExplorerPage section="us" />} />
+            <Route path="/markets/global" element={<MarketsExplorerPage section="global" />} />
+            <Route path="/markets/indices" element={<MarketsExplorerPage section="indices" />} />
+            <Route
+              path="/markets/indices/:symbol"
+              element={<IndexDetailPage user={user} onOpenAuth={handleOpenAuth} />}
+            />
+            <Route path="/markets/stocks" element={<MarketsExplorerPage section="stocks" />} />
+            <Route
+              path="/markets/stocks/:symbol"
+              element={
+                <StockDetailPage
+                  user={user}
+                  portfolio={portfolio}
+                  assets={assets}
+                  onRefreshPortfolio={refreshPortfolio}
+                  onOpenAuth={handleOpenAuth}
+                />
+              }
+            />
+            <Route path="/markets/sectors" element={<MarketsExplorerPage section="sectors" />} />
+            <Route path="/markets/movers" element={<MarketsExplorerPage section="movers" />} />
+            <Route
+              path="/watchlist"
+              element={<WatchlistPage user={user} onOpenAuth={handleOpenAuth} />}
             />
 
             <Route

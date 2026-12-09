@@ -427,7 +427,29 @@ html.dark .wt-nav-pill:hover {
   animation: wt-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes wt-ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.wt-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: wt-ticker-scroll 48s linear infinite;
+}
+
+.wt-ticker-container:hover .wt-ticker-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .wt-ticker-track {
+    animation: none;
+  }
   html {
     scroll-behavior: auto;
   }

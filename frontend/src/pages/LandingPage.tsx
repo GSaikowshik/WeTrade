@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { User } from '../types';
 import { MarketMegaMenu, type MarketMenuKey } from '../components/MarketMegaMenu';
+import { MarketTickerBar } from '../components/MarketTickerBar';
 
 interface LandingPageProps {
   user?: User | null;
@@ -449,6 +450,8 @@ const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </nav>
       </header>
+
+      <MarketTickerBar />
 
       <main className="relative z-10">
         {/* 1. Hero — tight, balanced, and interactive above the fold */}

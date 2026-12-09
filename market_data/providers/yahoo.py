@@ -26,6 +26,7 @@ from market_data.config import MarketDataConfig, load_config
 from market_data.exceptions import InvalidRequestError, ProviderError
 from market_data.http_client import ResilientHttpClient
 from market_data.market_hours import (
+    classify_exchange_quote_status,
     classify_quote_status,
     ensure_utc,
     epoch_to_utc,
@@ -98,11 +99,33 @@ def validate_yahoo_interval_and_range(
         )
 
 
+_PASSTHROUGH_EXCHANGES = {
+    "NASDAQ",
+    "NYSE",
+    "US",
+    "AMEX",
+    "INDEX",
+    "GLOBAL",
+    "CBOE",
+    "RUSSELL",
+    "PHLX",
+    "LSE",
+    "XETRA",
+    "EURONEXT",
+    "TSE",
+    "HKEX",
+    "SSE",
+    "SZSE",
+    "KRX",
+    "ASX",
+}
+
+
 def to_yahoo_symbol(symbol: str, exchange: str = "NSE") -> str:
     clean = symbol.strip().upper()
     if not clean:
         raise InvalidRequestError("Symbol cannot be empty.")
-    if clean.startswith("^") or clean.endswith(".NS") or clean.endswith(".BO"):
+    if clean.startswith("^") or "." in clean:
         return clean
 
     norm_ex = exchange.strip().upper()
@@ -110,8 +133,10 @@ def to_yahoo_symbol(symbol: str, exchange: str = "NSE") -> str:
         return f"{clean}.NS"
     if norm_ex == "BSE":
         return f"{clean}.BO"
+    if norm_ex in _PASSTHROUGH_EXCHANGES:
+        return clean
     raise InvalidRequestError(
-        f"Unsupported exchange '{exchange}' for YahooProvider. Expected 'NSE' or 'BSE'."
+        f"Unsupported exchange '{exchange}' for YahooProvider."
     )
 
 
@@ -134,6 +159,28 @@ def _infer_exchange_from_yahoo(meta: dict[str, Any], requested_exchange: str) ->
         return "NSE"
     if ex_name == "BSE":
         return "BSE"
+    if ex_name in {"NMS", "NGM", "NCM", "NAS"}:
+        return "NASDAQ"
+    if ex_name == "NYQ":
+        return "NYSE"
+    if ex_name == "LSE":
+        return "LSE"
+    if ex_name in {"GER", "FRA"}:
+        return "XETRA"
+    if ex_name == "PAR":
+        return "EURONEXT"
+    if ex_name in {"JPX", "TYO"}:
+        return "TSE"
+    if ex_name == "HKG":
+        return "HKEX"
+    if ex_name == "SHH":
+        return "SSE"
+    if ex_name == "SHZ":
+        return "SZSE"
+    if ex_name == "KSC":
+        return "KRX"
+    if ex_name == "ASX":
+        return "ASX"
     sym = str(meta.get("symbol") or "").upper()
     if sym.endswith(".NS") or sym in {"^NSEI", "^NSEBANK"}:
         return "NSE"
@@ -331,16 +378,26 @@ class YahooProvider(MarketDataProvider):
             if clean_symbol.endswith(".NS") or clean_symbol.endswith(".BO"):
                 clean_symbol = clean_symbol[:-3]
 
-            data_status = classify_quote_status(
-                observed_at_utc=observed_at,
-                now_utc=received_at,
-                proves_live_freshness=False,
-            )
+            resolved_ex = _infer_exchange_from_yahoo(meta, exchange)
+            if resolved_ex in {"NSE", "BSE"}:
+                data_status = classify_quote_status(
+                    observed_at_utc=observed_at,
+                    now_utc=received_at,
+                    proves_live_freshness=False,
+                )
+            else:
+                data_status = classify_exchange_quote_status(
+                    exchange=resolved_ex,
+                    observed_at_utc=observed_at,
+                    now_utc=received_at,
+                    proves_live_freshness=False,
+                )
 
+            default_currency = "INR" if resolved_ex in {"NSE", "BSE"} else "USD"
             quote = Quote(
                 symbol=clean_symbol,
-                exchange=_infer_exchange_from_yahoo(meta, exchange),
-                currency=str(meta.get("currency") or "INR").upper(),
+                exchange=resolved_ex,
+                currency=str(meta.get("currency") or default_currency).upper(),
                 price=price,
                 previous_close=prev_close,
                 change=change,
@@ -349,6 +406,8 @@ class YahooProvider(MarketDataProvider):
                 high=_to_decimal(meta.get("regularMarketDayHigh")),
                 low=_to_decimal(meta.get("regularMarketDayLow")),
                 volume=_to_int(meta.get("regularMarketVolume")),
+                week_52_high=_to_decimal(meta.get("fiftyTwoWeekHigh")),
+                week_52_low=_to_decimal(meta.get("fiftyTwoWeekLow")),
                 source=self.name,
                 data_status=data_status,
                 observed_at=observed_at,
@@ -440,11 +499,33 @@ class YahooProvider(MarketDataProvider):
                 timestamps = [t for t in (item.get("timestamp") or []) if t is not None]
                 observed_at = epoch_to_utc(timestamps[-1]) if timestamps else received_at
 
-                ex = "BSE" if ysym.endswith(".BO") else "NSE"
+                if ysym.endswith(".BO") or ysym == "^BSESN":
+                    ex = "BSE"
+                elif ysym.endswith(".NS") or ysym in {"^NSEI", "^NSEBANK"}:
+                    ex = "NSE"
+                else:
+                    ex = exchange.strip().upper() or "NSE"
+
+                default_curr = "INR" if ex in {"NSE", "BSE"} else "USD"
+                curr = str(item.get("currency") or default_curr).upper()
+                data_status = (
+                    classify_quote_status(
+                        observed_at_utc=observed_at,
+                        now_utc=received_at,
+                        proves_live_freshness=False,
+                    )
+                    if ex in {"NSE", "BSE"}
+                    else classify_exchange_quote_status(
+                        exchange=ex,
+                        observed_at_utc=observed_at,
+                        now_utc=received_at,
+                        proves_live_freshness=False,
+                    )
+                )
                 quote = Quote(
                     symbol=clean,
                     exchange=ex,
-                    currency="INR",
+                    currency=curr,
                     price=price,
                     previous_close=prev_close,
                     change=change,
@@ -454,11 +535,7 @@ class YahooProvider(MarketDataProvider):
                     low=None,
                     volume=None,
                     source=self.name,
-                    data_status=classify_quote_status(
-                        observed_at_utc=observed_at,
-                        now_utc=received_at,
-                        proves_live_freshness=False,
-                    ),
+                    data_status=data_status,
                     observed_at=observed_at,
                     received_at=received_at,
                 )

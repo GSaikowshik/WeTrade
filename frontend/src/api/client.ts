@@ -13,7 +13,18 @@ import {
   OrderType,
   CryptoTicker,
   CryptoPairQuote,
-  MarketStatus
+  MarketStatus,
+  MarketOverview,
+  MarketInstrument,
+  IndexDetail,
+  IndexCategory,
+  ConstituentsResponse,
+  PaginatedStocks,
+  StockDetail,
+  MarketMovers,
+  SectorPerformance,
+  GlobalSearchResults,
+  InstrumentWatchlistItem
 } from '../types';
 
 const RAW_API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
@@ -298,6 +309,128 @@ class ApiClient {
   // Analytics
   async getAnalytics(): Promise<AnalyticsSummary> {
     return this.request<AnalyticsSummary>('/analytics/summary');
+  }
+
+  // Global Markets
+  async getMarketsOverview(): Promise<MarketOverview> {
+    return this.request<MarketOverview>('/markets/overview');
+  }
+
+  async getIndices(params?: {
+    market?: string;
+    exchange?: string;
+    category?: string;
+    q?: string;
+    sort_by?: string;
+    sort_dir?: string;
+  }): Promise<MarketInstrument[]> {
+    const qs = new URLSearchParams();
+    if (params?.market) qs.set('market', params.market);
+    if (params?.exchange) qs.set('exchange', params.exchange);
+    if (params?.category) qs.set('category', params.category);
+    if (params?.q) qs.set('q', params.q);
+    if (params?.sort_by) qs.set('sort_by', params.sort_by);
+    if (params?.sort_dir) qs.set('sort_dir', params.sort_dir);
+    const s = qs.toString();
+    return this.request<MarketInstrument[]>(s ? `/markets/indices?${s}` : '/markets/indices');
+  }
+
+  async getIndexCategories(): Promise<IndexCategory[]> {
+    return this.request<IndexCategory[]>('/markets/indices/categories');
+  }
+
+  async getIndexDetail(symbol: string): Promise<IndexDetail> {
+    return this.request<IndexDetail>(`/markets/indices/${encodeURIComponent(symbol)}`);
+  }
+
+  async getIndexConstituents(symbol: string): Promise<ConstituentsResponse> {
+    return this.request<ConstituentsResponse>(`/markets/indices/${encodeURIComponent(symbol)}/constituents`);
+  }
+
+  async getGlobalStocks(params?: {
+    market?: string;
+    exchange?: string;
+    sector?: string;
+    cap?: string;
+    q?: string;
+    page?: number;
+    page_size?: number;
+    sort_by?: string;
+    sort_dir?: string;
+  }): Promise<PaginatedStocks> {
+    const qs = new URLSearchParams();
+    if (params?.market) qs.set('market', params.market);
+    if (params?.exchange) qs.set('exchange', params.exchange);
+    if (params?.sector) qs.set('sector', params.sector);
+    if (params?.cap) qs.set('cap', params.cap);
+    if (params?.q) qs.set('q', params.q);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.page_size) qs.set('page_size', String(params.page_size));
+    if (params?.sort_by) qs.set('sort_by', params.sort_by);
+    if (params?.sort_dir) qs.set('sort_dir', params.sort_dir);
+    const s = qs.toString();
+    return this.request<PaginatedStocks>(s ? `/markets/stocks?${s}` : '/markets/stocks');
+  }
+
+  async getStockDetail(symbol: string, exchange?: string): Promise<StockDetail> {
+    const qs = exchange ? `?exchange=${encodeURIComponent(exchange)}` : '';
+    return this.request<StockDetail>(`/markets/stocks/${encodeURIComponent(symbol)}${qs}`);
+  }
+
+  async getInstrumentHistory(symbol: string, timeframe = '1M', exchange?: string): Promise<Bar[]> {
+    const qs = new URLSearchParams({ timeframe });
+    if (exchange) qs.set('exchange', exchange);
+    return this.request<Bar[]>(`/markets/history/${encodeURIComponent(symbol)}?${qs.toString()}`);
+  }
+
+  async getMarketMovers(params?: {
+    market?: string;
+    exchange?: string;
+    sector?: string;
+    cap?: string;
+    limit?: number;
+  }): Promise<MarketMovers> {
+    const qs = new URLSearchParams();
+    if (params?.market) qs.set('market', params.market);
+    if (params?.exchange) qs.set('exchange', params.exchange);
+    if (params?.sector) qs.set('sector', params.sector);
+    if (params?.cap) qs.set('cap', params.cap);
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const s = qs.toString();
+    return this.request<MarketMovers>(s ? `/markets/movers?${s}` : '/markets/movers');
+  }
+
+  async getSectorPerformance(market?: string): Promise<SectorPerformance[]> {
+    const qs = market ? `?market=${encodeURIComponent(market)}` : '';
+    return this.request<SectorPerformance[]>(`/markets/sectors${qs}`);
+  }
+
+  async globalMarketSearch(q: string): Promise<GlobalSearchResults> {
+    return this.request<GlobalSearchResults>(`/markets/search?q=${encodeURIComponent(q)}`);
+  }
+
+  async getInstrumentWatchlist(): Promise<InstrumentWatchlistItem[]> {
+    return this.request<InstrumentWatchlistItem[]>('/markets/watchlist');
+  }
+
+  async addInstrumentToWatchlist(instrumentId: number): Promise<InstrumentWatchlistItem> {
+    return this.request<InstrumentWatchlistItem>('/markets/watchlist', {
+      method: 'POST',
+      body: JSON.stringify({ instrument_id: instrumentId }),
+    });
+  }
+
+  async removeInstrumentFromWatchlist(instrumentId: number): Promise<void> {
+    return this.request<void>(`/markets/watchlist/${instrumentId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  getMarketsWebSocketUrl(): string {
+    const base = API_BASE.startsWith('http')
+      ? API_BASE.replace(/^http/, 'ws')
+      : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}${API_BASE}`;
+    return `${base}/markets/ws`;
   }
 }
 

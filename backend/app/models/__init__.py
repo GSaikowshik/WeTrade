@@ -251,3 +251,65 @@ class JournalEntry(Base):
     order = relationship("Order")
     asset = relationship("Asset")
 
+
+class MarketInstrument(Base):
+    __tablename__ = "market_instruments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    symbol = Column(String(50), nullable=False, index=True)
+    provider_symbol = Column(String(64), nullable=True)
+    name = Column(String(255), nullable=False)
+    instrument_type = Column(String(30), nullable=False, index=True)  # INDEX | EQUITY
+    exchange = Column(String(30), nullable=False, index=True)
+    market = Column(String(30), nullable=False, index=True)  # IN | US | GLOBAL
+    country = Column(String(80), nullable=False)
+    currency = Column(String(10), nullable=False)
+    category = Column(String(60), nullable=True, index=True)
+    region = Column(String(40), nullable=True)
+    sector = Column(String(80), nullable=True, index=True)
+    industry = Column(String(120), nullable=True)
+    market_cap_tier = Column(String(30), nullable=True, index=True)
+    is_ticker_featured = Column(Boolean, default=False, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    asset_id = Column(Integer, ForeignKey("assets.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    last_value = Column(Numeric(18, 4), nullable=True)
+    absolute_change = Column(Numeric(18, 4), nullable=True)
+    percentage_change = Column(Numeric(10, 4), nullable=True)
+    open_price = Column(Numeric(18, 4), nullable=True)
+    high_price = Column(Numeric(18, 4), nullable=True)
+    low_price = Column(Numeric(18, 4), nullable=True)
+    previous_close = Column(Numeric(18, 4), nullable=True)
+    volume = Column(Numeric(20, 2), nullable=True)
+    market_cap = Column(Numeric(22, 2), nullable=True)
+    week_52_high = Column(Numeric(18, 4), nullable=True)
+    week_52_low = Column(Numeric(18, 4), nullable=True)
+
+    data_source = Column(String(60), nullable=True)
+    data_type = Column(String(30), default="unavailable", nullable=False)
+    market_status = Column(String(30), default="unknown", nullable=False)
+    is_stale = Column(Boolean, default=False, nullable=False)
+    last_updated_at = Column(DateTime(timezone=True), nullable=True)
+
+    asset = relationship("Asset")
+
+    __table_args__ = (
+        UniqueConstraint("symbol", "exchange", name="uq_market_instrument_symbol_exchange"),
+    )
+
+
+class InstrumentWatchlistItem(Base):
+    __tablename__ = "instrument_watchlist_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    instrument_id = Column(Integer, ForeignKey("market_instruments.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    user = relationship("User")
+    instrument = relationship("MarketInstrument")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "instrument_id", name="uq_instrument_watchlist_user_inst"),
+    )
+
